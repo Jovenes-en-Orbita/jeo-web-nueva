@@ -3,6 +3,7 @@ import { Montserrat, Poppins, Inter, Chakra_Petch } from "next/font/google";
 import "./globals.css";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale } from "next-intl/server";
+import PopUp from "@/components/ui/PopUp";
 
 const montserrat = Montserrat({
   subsets: ["latin"],
@@ -66,6 +67,7 @@ export default async function RootLayout({
       className={`${montserrat.variable} ${poppins.variable} ${inter.variable} ${chakraPetch.variable}`}
     >
       <body suppressHydrationWarning>
+        <PopUp />
         <NextIntlClientProvider>{children}</NextIntlClientProvider>
       </body>
     </html>
