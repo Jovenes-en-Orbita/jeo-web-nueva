@@ -67,8 +67,10 @@ export default async function RootLayout({
       className={`${montserrat.variable} ${poppins.variable} ${inter.variable} ${chakraPetch.variable}`}
     >
       <body suppressHydrationWarning>
-        <PopUp />
-        <NextIntlClientProvider>{children}</NextIntlClientProvider>
+        <NextIntlClientProvider>
+          {children}
+          <PopUp />
+        </NextIntlClientProvider>
       </body>
     </html>
   );
