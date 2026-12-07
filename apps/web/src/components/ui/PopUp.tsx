@@ -2,14 +2,11 @@
 
 import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
-import { Archivo_Black } from "next/font/google";
 import { FiLoader, FiMail } from "react-icons/fi";
+import { GoX } from "react-icons/go";
 import { ApiRequestError, subscribeNewsletter } from "@/lib/api";
-
-const archivoBlack = Archivo_Black({
-  weight: "400",
-  subsets: ["latin"],
-});
+import ButtonAction from "./ButtonAction";
+import ErrorMessage from "./ErrorMessage";
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const EXCLUDED_ROUTE_PREFIXES = ["/admin", "/newsletter"];
@@ -219,30 +216,19 @@ export default function PopUp() {
               className="pointer-events-none absolute inset-0 bg-[#2b2e36]/75"
             />
 
-            <button
-              type="button"
+            <ButtonAction
+              variant="icon"
               onClick={closeModal}
               aria-label="Cerrar"
-              className="absolute right-5 top-5 z-10 flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-white/80 transition hover:bg-white/15 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7b7bff] sm:right-12 sm:top-9"
+              className="absolute right-5 top-5 z-10 sm:right-12 sm:top-9"
             >
-              <svg
-                width="18"
-                height="18"
-                viewBox="0 0 18 18"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                aria-hidden="true"
-              >
-                <path d="M3 3l12 12M15 3L3 15" />
-              </svg>
-            </button>
+              <GoX size={28} aria-hidden="true" />
+            </ButtonAction>
 
             <div className="relative z-10 flex w-full flex-col items-center">
               <h2
                 id="jeo-popup-title"
-                className={`${archivoBlack.className} text-3xl uppercase leading-tight text-white drop-shadow-sm sm:text-[40px]`}
+                className="text-3xl uppercase leading-tight text-white drop-shadow-sm sm:text-[40px]"
               >
                 {isSuccess ? "Suscripción exitosa" : "¡Bienvenido a JEO!"}
               </h2>
@@ -258,13 +244,9 @@ export default function PopUp() {
 
               {isSuccess ? (
                 <div className="mt-8 flex w-full max-w-[280px] flex-col items-center gap-3">
-                  <button
-                    type="button"
-                    onClick={closeModal}
-                    className="h-[36px] w-full cursor-pointer rounded-[3px] bg-[#25254f] text-xs font-semibold uppercase tracking-wider text-white transition hover:bg-[#31316b] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7b7bff]"
-                  >
+                  <ButtonAction size="md" onClick={closeModal}>
                     Cerrar
-                  </button>
+                  </ButtonAction>
                   <button
                     type="button"
                     onClick={handleResetForAnotherEmail}
@@ -300,20 +282,14 @@ export default function PopUp() {
                     className="h-[36px] w-full rounded-[3px] bg-[#e5e7eb] px-3 text-center text-sm text-[#1e1e1e] placeholder:text-[#4a4a4a] disabled:opacity-70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7b7bff]"
                   />
 
-                  <p
-                    id="jeo-popup-error"
-                    role="alert"
-                    aria-live="polite"
-                    className="min-h-[20px] pt-1.5 text-xs font-medium text-[#ffb4b4]"
-                  >
-                    {error}
-                  </p>
+                  <ErrorMessage id="jeo-popup-error">{error}</ErrorMessage>
 
-                  <button
+                  <ButtonAction
                     type="submit"
+                    size="md"
                     disabled={isLoading}
                     aria-busy={isLoading}
-                    className="mt-2 flex h-[38px] w-full cursor-pointer items-center justify-center gap-2 rounded-[3px] bg-[#25254f] text-xs font-semibold uppercase tracking-wider text-white transition hover:bg-[#31316b] disabled:cursor-not-allowed disabled:opacity-70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7b7bff]"
+                    className="mt-2 h-[38px]"
                   >
                     {isLoading ? (
                       <>
@@ -326,7 +302,7 @@ export default function PopUp() {
                     ) : (
                       "Subscribirme"
                     )}
-                  </button>
+                  </ButtonAction>
                 </form>
               )}
             </div>

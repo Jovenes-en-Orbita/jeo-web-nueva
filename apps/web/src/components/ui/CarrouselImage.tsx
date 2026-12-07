@@ -2,7 +2,11 @@
 import Image from "next/image";
 import { useState, useEffect } from "react";
 
-export function CarrouselImage({ Imagenes }: { Imagenes: { src: string }[] }) {
+export function CarrouselImage({
+  Imagenes,
+}: {
+  Imagenes: { src: string; alt: string }[];
+}) {
   const [imagenActual, setImagenActual] = useState(0);
 
   useEffect(() => {
@@ -10,7 +14,7 @@ export function CarrouselImage({ Imagenes }: { Imagenes: { src: string }[] }) {
       setImagenActual((prevImagen) =>
         prevImagen === Imagenes.length - 1 ? 0 : prevImagen + 1,
       );
-    }, 10000);
+    }, 5000);
 
     return () => clearInterval(interval);
   }, []);
@@ -19,7 +23,7 @@ export function CarrouselImage({ Imagenes }: { Imagenes: { src: string }[] }) {
     <Image
       key={index}
       src={imagen.src}
-      alt="Jóvenes en Órbita — Divulgación Científica Espacial"
+      alt={imagen.alt}
       fill
       sizes="100vw"
       className={`object-cover [mask-image:linear-gradient(to_bottom,black_60%,transparent_100%)] transition-opacity duration-1000 ${index === imagenActual ? "opacity-100" : "opacity-0"}`}
