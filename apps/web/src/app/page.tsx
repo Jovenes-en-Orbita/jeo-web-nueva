@@ -10,6 +10,7 @@ import { GallerySection } from "@/components/features/GallerySection";
 // TODO: Habilitar ExploreSection una vez finalizado el desarrollo de las secciones de exploración
 // import { ExploreSection } from '@/components/features/ExploreSection';
 import { Footer } from "@/components/features/Footer";
+import PopUp from "@/components/ui/PopUp";
 
 export const dynamic = "force-dynamic";
 
@@ -22,6 +23,7 @@ export default function Home() {
     <div className="min-h-screen flex flex-col bg-[#050811]">
       <Navbar />
       <main className="flex-1 relative">
+        <PopUp />
         <Hero />
         <NewsSection />
         <GrandesMentesSection />

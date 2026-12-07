@@ -1,23 +1,25 @@
 "use client";
 
 import { FormEvent, useEffect, useRef, useState } from "react";
-import { Archivo_Black } from "next/font/google";
 
-const archivoBlack = Archivo_Black({
-  weight: "400",
-  subsets: ["latin"],
-});
+import { GoX } from "react-icons/go";
+
+import ButtonAction from "./ButtonAction";
+
+import ErrorMessage from "./ErrorMessage";
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 async function saveSubscriber(email: string): Promise<void> {
   await new Promise((resolve) => setTimeout(resolve, 400));
   console.log(`Subscriber saved: ${email}`);
+  // acá se implementa la lógica para guardar el correo electrónico del suscriptor en la base de datos o excel.
 }
 
 async function sendEmail(email: string): Promise<void> {
   await new Promise((resolve) => setTimeout(resolve, 400));
   console.log(`Email sent to: ${email}`);
+  // acá se implementa la lógica para enviar el correo electrónico al suscriptor.
 }
 
 type Status = "idle" | "loading" | "success" | "error";
@@ -62,6 +64,7 @@ export default function PopUp() {
 
     try {
       await saveSubscriber(value);
+      await sendEmail(value);
       setStatus("success");
     } catch {
       setStatus("idle");
@@ -86,29 +89,19 @@ export default function PopUp() {
         className="relative flex min-h-[385px] w-full max-w-[760px] flex-col items-center justify-center overflow-hidden rounded-[56px] bg-[#1e1e1e] px-6 py-12 text-center shadow-lg sm:rounded-[96px] sm:px-16"
         style={{ backgroundImage: "url(/assets/imgs/img_pop_back.png)" }}
       >
-        <button
-          type="button"
+        <ButtonAction
+          variant="icon"
           onClick={() => setOpen(false)}
           aria-label="Cerrar"
-          className="absolute right-5 top-5 flex h-9 w-9 items-center justify-center rounded-full text-white/70 transition hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7b7bff] sm:right-12 sm:top-9"
+          className="absolute right-5 top-5 sm:right-12 sm:top-9"
         >
-          <svg
-            width="18"
-            height="18"
-            viewBox="0 0 18 18"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            aria-hidden="true"
-          >
-            <path d="M3 3l12 12M15 3L3 15" />
-          </svg>
-        </button>
+          <GoX size={35} />
+        </ButtonAction>
+
         <h3>Noticias</h3>
         <h2
           id="jeo-popup-title"
-          className={`${archivoBlack.className} mt-6 text-3xl uppercase leading-tight text-white sm:text-[40px]`}
+          className={`mt-6 text-3xl uppercase leading-tight text-white sm:text-[40px]`}
         >
           {isSuccess ? "Suscripción exitosa" : "¡Bienvenido a JEO!"}
         </h2>
@@ -120,13 +113,9 @@ export default function PopUp() {
 
         {isSuccess ? (
           <div className="mt-10 w-full max-w-[258px]">
-            <button
-              type="button"
-              onClick={() => setOpen(false)}
-              className="h-[26px] w-full rounded-[3px] bg-[#25254f] text-xs uppercase tracking-wider text-white transition hover:bg-[#31316b] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7b7bff]"
-            >
+            <ButtonAction size="sm" onClick={() => setOpen(false)}>
               Cerrar
-            </button>
+            </ButtonAction>
           </div>
         ) : (
           <form
@@ -151,21 +140,15 @@ export default function PopUp() {
               className="h-[34px] w-full rounded-[2px] bg-[#d9d9d9] px-3 text-center text-sm text-[#1e1e1e] placeholder:text-[#4a4a4a] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7b7bff]"
             />
 
-            <p
-              id="jeo-popup-error"
-              role="alert"
-              className="min-h-[18px] pt-1 text-xs text-[#ff8a8a]"
-            >
-              {error}
-            </p>
+            <ErrorMessage id="jeo-popup-error">{error}</ErrorMessage>
 
-            <button
+            <ButtonAction
               type="submit"
               disabled={status === "loading"}
-              className="mt-3 h-[35px] w-full rounded-[3px] bg-[#25254f] text-xs uppercase tracking-wider text-white transition hover:bg-[#31316b] disabled:opacity-60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7b7bff]"
+              className="mt-3"
             >
-              Me suscribo
-            </button>
+              Suscribirme
+            </ButtonAction>
           </form>
         )}
       </div>

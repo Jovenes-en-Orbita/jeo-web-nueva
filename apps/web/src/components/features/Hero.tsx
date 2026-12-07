@@ -1,19 +1,12 @@
 import Image from "next/image";
 import { CarrouselImage } from "@/components/ui/CarrouselImage";
+import { imagenes } from "@/lib/contentHeroCarousel";
 
 /**
  * Hero section con desvanecimiento transparente inferior que se funde
  * de manera continua con la sección de Noticias (#050811).
  */
 
-const imagenes = [
-  { src: "/assets/imgs/hero_imgs/hero_01.jpg" },
-  { src: "/assets/imgs/hero_imgs/hero_02.png" },
-  { src: "/assets/imgs/hero_imgs/hero_03.png" },
-  { src: "/assets/imgs/hero_imgs/hero_04.png" },
-  { src: "/assets/imgs/hero_imgs/hero_05.png" },
-  { src: "/assets/imgs/hero_imgs/Starry_sky.jpg" },
-];
 export function Hero() {
   return (
     <section
