@@ -1,9 +1,15 @@
-import { Injectable, ConflictException, NotFoundException, Logger } from '@nestjs/common';
-import { PrismaService } from '../../prisma/prisma.service';
-import { MailService } from '../mail/mail.service';
-import { SubscribeNewsletterDto } from './dto/subscribe-newsletter.dto';
-import { NewsletterBroadcastDto } from './dto/newsletter-broadcast.dto';
-import type { NewsletterSubscriberResponse } from '@jeo/shared';
+import {
+  Injectable,
+  ConflictException,
+  NotFoundException,
+  Logger,
+} from "@nestjs/common";
+import { PrismaService } from "../../prisma/prisma.service";
+import { MailService } from "../mail/mail.service";
+import { GoogleSheetsService } from "./google-sheets.service";
+import { SubscribeNewsletterDto } from "./dto/subscribe-newsletter.dto";
+import { NewsletterBroadcastDto } from "./dto/newsletter-broadcast.dto";
+import type { NewsletterSubscriberResponse } from "@jeo/shared";
 
 @Injectable()
 export class NewsletterService {
@@ -12,12 +18,15 @@ export class NewsletterService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly mailService: MailService,
+    private readonly googleSheetsService: GoogleSheetsService,
   ) {}
 
   /**
    * Suscribe un correo al boletín semanal y envía confirmación.
    */
-  async subscribe(dto: SubscribeNewsletterDto): Promise<NewsletterSubscriberResponse> {
+  async subscribe(
+    dto: SubscribeNewsletterDto,
+  ): Promise<NewsletterSubscriberResponse> {
     const cleanEmail = dto.email.trim().toLowerCase();
 
     // Check if email already exists
@@ -27,13 +36,21 @@ export class NewsletterService {
 
     if (existing) {
       if (existing.active) {
-        throw new ConflictException('Este correo electrónico ya se encuentra suscrito a Órbita Semanal.');
+        throw new ConflictException(
+          "Este correo electrónico ya se encuentra suscrito a Órbita Semanal.",
+        );
       }
 
       // Reactivate subscriber if inactive
       const reactivated = await this.prisma.newsletterSubscriber.update({
         where: { email: cleanEmail },
         data: { active: true },
+      });
+
+      await this.googleSheetsService.appendSubscriber({
+        id: reactivated.id,
+        email: reactivated.email,
+        subscribedAt: reactivated.updatedAt ?? new Date(),
       });
 
       await this.mailService.sendNewsletterWelcome(cleanEmail);
@@ -43,11 +60,12 @@ export class NewsletterService {
         email: reactivated.email,
         active: reactivated.active,
         createdAt: reactivated.createdAt.toISOString(),
-        message: '¡Tu suscripción a Órbita Semanal ha sido reactivada con éxito!',
+        message:
+          "¡Tu suscripción a Órbita Semanal ha sido reactivada con éxito!",
       };
     }
 
-    // Create new subscriber
+    // Create new subscriber in PostgreSQL
     const subscriber = await this.prisma.newsletterSubscriber.create({
       data: {
         email: cleanEmail,
@@ -55,9 +73,18 @@ export class NewsletterService {
       },
     });
 
+    // Sync subscriber to Google Sheets (non-blocking on failure)
+    await this.googleSheetsService.appendSubscriber({
+      id: subscriber.id,
+      email: subscriber.email,
+      subscribedAt: subscriber.createdAt,
+    });
+
     // Send confirmation email asynchronously
     this.mailService.sendNewsletterWelcome(cleanEmail).catch((err) => {
-      this.logger.error(`Error sending welcome email in background: ${err.message}`);
+      this.logger.error(
+        `Error sending welcome email in background: ${err.message}`,
+      );
     });
 
     return {
@@ -65,7 +92,8 @@ export class NewsletterService {
       email: subscriber.email,
       active: subscriber.active,
       createdAt: subscriber.createdAt.toISOString(),
-      message: '¡Te has suscrito con éxito a Órbita Semanal! Revisa tu bandeja de entrada.',
+      message:
+        "¡Te has suscrito con éxito a Órbita Semanal! Revisa tu bandeja de entrada.",
     };
   }
 
@@ -74,7 +102,7 @@ export class NewsletterService {
    */
   async findAll() {
     const subscribers = await this.prisma.newsletterSubscriber.findMany({
-      orderBy: { createdAt: 'desc' },
+      orderBy: { createdAt: "desc" },
     });
 
     return subscribers.map((s) => ({
@@ -94,14 +122,14 @@ export class NewsletterService {
     });
 
     if (!existing) {
-      throw new NotFoundException('Suscriptor no encontrado');
+      throw new NotFoundException("Suscriptor no encontrado");
     }
 
     await this.prisma.newsletterSubscriber.delete({
       where: { id },
     });
 
-    return { success: true, message: 'Suscriptor eliminado correctamente' };
+    return { success: true, message: "Suscriptor eliminado correctamente" };
   }
 
   /**
@@ -116,7 +144,7 @@ export class NewsletterService {
       return {
         sentCount: 0,
         errors: 0,
-        message: 'No hay suscriptores activos para enviar la campaña',
+        message: "No hay suscriptores activos para enviar la campaña",
       };
     }
 
