@@ -348,6 +348,16 @@ export async function getGalleryCollectionDetail(
   }
 }
 
+export class ApiRequestError extends Error {
+  readonly status: number;
+
+  constructor(message: string, status: number) {
+    super(message);
+    this.name = "ApiRequestError";
+    this.status = status;
+  }
+}
+
 export async function subscribeNewsletter(
   dto: SubscribeNewsletterDto,
 ): Promise<NewsletterSubscriberResponse> {
@@ -357,9 +367,13 @@ export async function subscribeNewsletter(
     body: JSON.stringify(dto),
   });
 
-  const json = await res.json();
+  const json = await res.json().catch(() => null);
   if (!res.ok) {
-    throw new Error(json.message || "Error al procesar la suscripción");
+    const rawMessage = json?.message;
+    const message = Array.isArray(rawMessage)
+      ? rawMessage[0]
+      : rawMessage || "Error al procesar la suscripción";
+    throw new ApiRequestError(message, res.status);
   }
   return json.data;
 }

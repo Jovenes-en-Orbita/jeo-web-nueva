@@ -14,8 +14,8 @@ const focusRing =
   "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7b7bff]";
 
 const variants: Record<Variant, string> = {
-  primary: `w-full rounded-[3px] bg-[#25254f] text-xs uppercase tracking-wider text-white transition hover:bg-[#31316b] disabled:opacity-60 ${focusRing}`,
-  icon: `flex h-9 w-9 items-center justify-center rounded-full text-white/70 transition hover:bg-white/10 hover:text-white ${focusRing}`,
+  primary: `flex w-full cursor-pointer items-center justify-center gap-2 rounded-[3px] bg-[#25254f] text-xs font-semibold uppercase tracking-wider text-white transition hover:bg-[#31316b] disabled:cursor-not-allowed disabled:opacity-70 ${focusRing}`,
+  icon: `flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-white/80 transition hover:bg-white/15 hover:text-white ${focusRing}`,
 };
 
 const sizes: Record<Size, string> = {

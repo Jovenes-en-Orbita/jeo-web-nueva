@@ -21,7 +21,8 @@ export default function ErrorMessage({
     <p
       id={id}
       role="alert"
-      className={`min-h-[18px] pt-1 text-xs text-[#ff8a8a] ${className}`.trim()}
+      aria-live="polite"
+      className={`min-h-[20px] pt-1.5 text-xs font-medium text-[#ffb4b4] ${className}`.trim()}
     >
       {children}
     </p>
