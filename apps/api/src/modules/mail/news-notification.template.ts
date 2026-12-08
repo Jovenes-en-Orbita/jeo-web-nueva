@@ -53,6 +53,7 @@ export function buildNewsNotificationHtml(options: {
       : "Lectura breve";
 
   const articleUrl = `${siteUrl}/noticias/${encodeURIComponent(article.slug)}`;
+  const logoUrl = `${siteUrl}/logo.webp`;
   const coverUrl = resolveCoverImageUrl(article.imageUrl, siteUrl);
 
   const coverSection = coverUrl
@@ -88,10 +89,21 @@ export function buildNewsNotificationHtml(options: {
           <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width: 580px; background-color: #ffffff; border: 1px solid #e5e7eb; border-radius: 8px; overflow: hidden;">
             <!-- Header -->
             <tr>
-              <td style="padding: 28px 40px 22px 40px; border-bottom: 1px solid #e5e7eb;">
-                <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
+              <td style="padding: 24px 40px 20px 40px; border-bottom: 1px solid #e5e7eb;">
+                <table role="presentation" cellspacing="0" cellpadding="0" border="0">
                   <tr>
-                    <td style="font-size: 13px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: #0f172a;">
+                    <td valign="middle" style="padding-right: 12px;">
+                      <a href="${siteUrl}" target="_blank" rel="noopener noreferrer" style="display: block; text-decoration: none;">
+                        <img
+                          src="${escapeHtml(logoUrl)}"
+                          alt="Jóvenes en Órbita"
+                          width="36"
+                          height="36"
+                          style="display: block; width: 36px; height: 36px; border-radius: 50%; border: 0;"
+                        />
+                      </a>
+                    </td>
+                    <td valign="middle" style="font-size: 13px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: #0f172a;">
                       JÓVENES EN ÓRBITA
                     </td>
                   </tr>

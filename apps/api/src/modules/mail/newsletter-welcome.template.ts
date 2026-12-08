@@ -6,6 +6,7 @@ export function buildNewsletterWelcomeHtml(options?: {
     options?.siteUrl || "https://www.jovenesenorbita.com.ar"
   ).replace(/\/+$/, "");
   const year = options?.year ?? new Date().getFullYear();
+  const logoUrl = `${siteUrl}/logo.webp`;
 
   return `<!DOCTYPE html>
 <html lang="es">
@@ -26,13 +27,30 @@ export function buildNewsletterWelcomeHtml(options?: {
           <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width: 580px; background-color: #ffffff; border: 1px solid #e5e7eb; border-radius: 8px; overflow: hidden;">
             <!-- Header -->
             <tr>
-              <td style="padding: 32px 40px 24px 40px; border-bottom: 1px solid #e5e7eb;">
-                <p style="margin: 0; font-size: 13px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: #0f172a;">
-                  JÓVENES EN ÓRBITA
-                </p>
-                <p style="margin: 4px 0 0 0; font-size: 12px; color: #4b5563;">
-                  Divulgación científica y espacial
-                </p>
+              <td style="padding: 28px 40px 22px 40px; border-bottom: 1px solid #e5e7eb;">
+                <table role="presentation" cellspacing="0" cellpadding="0" border="0">
+                  <tr>
+                    <td valign="middle" style="padding-right: 14px;">
+                      <a href="${siteUrl}" target="_blank" rel="noopener noreferrer" style="display: block; text-decoration: none;">
+                        <img
+                          src="${logoUrl}"
+                          alt="Jóvenes en Órbita"
+                          width="40"
+                          height="40"
+                          style="display: block; width: 40px; height: 40px; border-radius: 50%; border: 0;"
+                        />
+                      </a>
+                    </td>
+                    <td valign="middle">
+                      <p style="margin: 0; font-size: 13px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: #0f172a;">
+                        JÓVENES EN ÓRBITA
+                      </p>
+                      <p style="margin: 4px 0 0 0; font-size: 12px; color: #4b5563;">
+                        Divulgación científica y espacial
+                      </p>
+                    </td>
+                  </tr>
+                </table>
               </td>
             </tr>
 
