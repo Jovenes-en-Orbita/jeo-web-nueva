@@ -3,6 +3,7 @@ import { ValidationPipe } from "@nestjs/common";
 import { GUARDS_METADATA } from "@nestjs/common/constants";
 import { GalleryController } from "./gallery.controller";
 import { GalleryService } from "./gallery.service";
+import { AuditService } from "../audit/audit.service";
 import { JwtAuthGuard } from "../auth/jwt-auth.guard";
 import { GalleryCollectionsQueryDto } from "./dto/gallery-query.dto";
 import { CreateGalleryImageDto } from "./dto/gallery-image.dto";
@@ -60,7 +61,13 @@ describe("GalleryController", () => {
 
     const module: TestingModule = await Test.createTestingModule({
       controllers: [GalleryController],
-      providers: [{ provide: GalleryService, useValue: service }],
+      providers: [
+        { provide: GalleryService, useValue: service },
+        {
+          provide: AuditService,
+          useValue: { log: jest.fn().mockResolvedValue(undefined) },
+        },
+      ],
     }).compile();
 
     controller = module.get<GalleryController>(GalleryController);

@@ -1,80 +1,227 @@
-'use client';
+"use client";
 
-import React, { useState, useEffect } from 'react';
-import { useAdminAuth } from '@/context/AdminAuthContext';
+import React, { useState, useEffect, useMemo, useCallback } from "react";
+import { useAdminAuth } from "@/context/AdminAuthContext";
 import {
   adminGetSubscribers,
+  adminUpdateSubscriberStatus,
   adminDeleteSubscriber,
   adminSendNewsletterBroadcast,
-} from '@/lib/api';
+  adminGetAuditLogs,
+} from "@/lib/api";
+import type { NewsletterSubscriberItem, AuditLogItem } from "@jeo/shared";
+import {
+  AdminPageHeader,
+  AdminStatCard,
+  AdminBadge,
+  AdminButton,
+  AdminSearchInput,
+  AdminFilterPills,
+  AdminSkeletonRows,
+  AdminEmptyState,
+  getAuditActionMeta,
+  getDepartmentMeta,
+  formatAdminDate,
+  formatAdminDateTime,
+} from "@/components/admin/ui";
 import {
   FiMail,
   FiSend,
   FiTrash2,
   FiDownload,
-  FiSearch,
   FiCheckCircle,
   FiAlertCircle,
-  FiLoader,
   FiUsers,
-} from 'react-icons/fi';
+  FiUserCheck,
+  FiUserX,
+  FiClock,
+  FiRefreshCw,
+  FiActivity,
+  FiToggleLeft,
+  FiToggleRight,
+} from "react-icons/fi";
+
+type NewsletterTab = "subscribers" | "audit" | "broadcast";
+type StatusFilter = "ALL" | "ACTIVE" | "INACTIVE";
+type SortOrder = "newest" | "oldest" | "email";
 
 export default function AdminNewsletterPage() {
   const { token } = useAdminAuth();
-  const [activeTab, setActiveTab] = useState<'subscribers' | 'broadcast'>('subscribers');
+  const [activeTab, setActiveTab] = useState<NewsletterTab>("subscribers");
 
   // Subscribers State
-  const [subscribers, setSubscribers] = useState<Array<{ id: string; email: string; active: boolean; createdAt: string }>>([]);
-  const [search, setSearch] = useState('');
+  const [subscribers, setSubscribers] = useState<NewsletterSubscriberItem[]>(
+    [],
+  );
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>("ALL");
+  const [sortOrder, setSortOrder] = useState<SortOrder>("newest");
   const [isLoading, setIsLoading] = useState(true);
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [feedback, setFeedback] = useState<{
+    type: "success" | "error";
+    text: string;
+  } | null>(null);
+
+  // Audit logs for newsletter section
+  const [auditLogs, setAuditLogs] = useState<AuditLogItem[]>([]);
+  const [isLoadingAudit, setIsLoadingAudit] = useState(false);
 
   // Broadcast Form State
-  const [subject, setSubject] = useState('');
-  const [title, setTitle] = useState('');
-  const [content, setContent] = useState('');
+  const [subject, setSubject] = useState("");
+  const [title, setTitle] = useState("");
+  const [content, setContent] = useState("");
   const [sending, setSending] = useState(false);
-  const [broadcastResult, setBroadcastResult] = useState<{ success: boolean; msg: string } | null>(null);
+  const [broadcastResult, setBroadcastResult] = useState<{
+    success: boolean;
+    msg: string;
+  } | null>(null);
 
-  const loadSubscribers = async () => {
+  const loadSubscribers = useCallback(async () => {
     if (!token) return;
     setIsLoading(true);
     try {
       const data = await adminGetSubscribers(token);
       setSubscribers(data);
     } catch (err) {
-      console.error('Error loading subscribers:', err);
+      console.error("Error loading subscribers:", err);
+      setFeedback({
+        type: "error",
+        text: "No se pudieron cargar los suscriptores del boletín.",
+      });
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [token]);
+
+  const loadNewsletterAudit = useCallback(async () => {
+    if (!token) return;
+    setIsLoadingAudit(true);
+    try {
+      const res = await adminGetAuditLogs(token, {
+        section: "NEWSLETTER",
+        limit: 30,
+        page: 1,
+      });
+      setAuditLogs(res.data);
+    } catch (err) {
+      console.error("Error loading newsletter audit logs:", err);
+    } finally {
+      setIsLoadingAudit(false);
+    }
+  }, [token]);
 
   useEffect(() => {
     loadSubscribers();
-  }, [token]);
+  }, [loadSubscribers]);
+
+  useEffect(() => {
+    if (activeTab === "audit") {
+      loadNewsletterAudit();
+    }
+  }, [activeTab, loadNewsletterAudit]);
+
+  const metrics = useMemo(() => {
+    const total = subscribers.length;
+    const active = subscribers.filter((s) => s.active).length;
+    const inactive = total - active;
+    const sevenDaysAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
+    const recent7d = subscribers.filter(
+      (s) => new Date(s.createdAt).getTime() >= sevenDaysAgo,
+    ).length;
+    const activeRate = total > 0 ? Math.round((active / total) * 100) : 0;
+    return { total, active, inactive, recent7d, activeRate };
+  }, [subscribers]);
+
+  const filtered = useMemo(() => {
+    const term = search.trim().toLowerCase();
+    const list = subscribers.filter((s) => {
+      if (statusFilter === "ACTIVE" && !s.active) return false;
+      if (statusFilter === "INACTIVE" && s.active) return false;
+      if (term && !s.email.toLowerCase().includes(term)) return false;
+      return true;
+    });
+
+    return [...list].sort((a, b) => {
+      if (sortOrder === "email") return a.email.localeCompare(b.email);
+      const timeA = new Date(a.createdAt).getTime();
+      const timeB = new Date(b.createdAt).getTime();
+      return sortOrder === "newest" ? timeB - timeA : timeA - timeB;
+    });
+  }, [subscribers, search, statusFilter, sortOrder]);
+
+  const handleToggleStatus = async (sub: NewsletterSubscriberItem) => {
+    if (!token) return;
+    setBusyId(sub.id);
+    setFeedback(null);
+    try {
+      const updated = await adminUpdateSubscriberStatus(
+        sub.id,
+        !sub.active,
+        token,
+      );
+      setSubscribers((prev) =>
+        prev.map((item) => (item.id === sub.id ? updated : item)),
+      );
+      setFeedback({
+        type: "success",
+        text: `${sub.email} fue marcado como ${updated.active ? "activo" : "inactivo"}.`,
+      });
+    } catch (err: any) {
+      setFeedback({
+        type: "error",
+        text: err.message || "Error al actualizar el estado del suscriptor.",
+      });
+    } finally {
+      setBusyId(null);
+    }
+  };
 
   const handleDeleteSubscriber = async (id: string, email: string) => {
     if (!token) return;
-    if (!confirm(`¿Eliminar al suscriptor ${email}?`)) return;
+    if (
+      !confirm(
+        `¿Eliminar definitivamente al suscriptor ${email}? Esta acción quedará registrada en auditoría.`,
+      )
+    ) {
+      return;
+    }
 
+    setBusyId(id);
+    setFeedback(null);
     try {
       await adminDeleteSubscriber(id, token);
-      await loadSubscribers();
+      setSubscribers((prev) => prev.filter((item) => item.id !== id));
+      setFeedback({
+        type: "success",
+        text: `Suscriptor ${email} eliminado correctamente.`,
+      });
     } catch (err: any) {
-      alert(err.message || 'Error al eliminar suscriptor');
+      setFeedback({
+        type: "error",
+        text: err.message || "Error al eliminar el suscriptor.",
+      });
+    } finally {
+      setBusyId(null);
     }
   };
 
   const handleExportCSV = () => {
-    if (subscribers.length === 0) return;
-    const header = 'ID,Email,Activo,Fecha_Suscripcion\n';
-    const rows = subscribers
-      .map((s) => `"${s.id}","${s.email}","${s.active}","${s.createdAt}"`)
-      .join('\n');
-    const blob = new Blob([header + rows], { type: 'text/csv;charset=utf-8;' });
+    if (filtered.length === 0) return;
+    const header = "ID,Email,Estado,Fecha_Suscripcion\n";
+    const rows = filtered
+      .map(
+        (s) =>
+          `"${s.id}","${s.email}","${s.active ? "Activo" : "Inactivo"}","${s.createdAt}"`,
+      )
+      .join("\n");
+    const blob = new Blob([header + rows], {
+      type: "text/csv;charset=utf-8;",
+    });
     const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
+    const link = document.createElement("a");
     link.href = url;
-    link.download = `jeo_subscribers_${new Date().toISOString().slice(0, 10)}.csv`;
+    link.download = `jeo_suscriptores_boletin_${new Date().toISOString().slice(0, 10)}.csv`;
     link.click();
     URL.revokeObjectURL(url);
   };
@@ -82,12 +229,19 @@ export default function AdminNewsletterPage() {
   const handleSendBroadcast = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!token) return;
-    if (!subject || !title || !content) {
-      setBroadcastResult({ success: false, msg: 'Por favor completa todos los campos del boletín.' });
+    if (!subject.trim() || !title.trim() || !content.trim()) {
+      setBroadcastResult({
+        success: false,
+        msg: "Completa el asunto, título y cuerpo del boletín.",
+      });
       return;
     }
 
-    if (!confirm(`¿Estás seguro de enviar esta campaña a los ${subscribers.filter(s => s.active).length} suscriptores activos?`)) {
+    if (
+      !confirm(
+        `¿Enviar esta campaña a los ${metrics.active} suscriptores activos?`,
+      )
+    ) {
       return;
     }
 
@@ -95,187 +249,379 @@ export default function AdminNewsletterPage() {
     setBroadcastResult(null);
 
     try {
-      const res = await adminSendNewsletterBroadcast({ subject, title, content }, token);
+      const res = await adminSendNewsletterBroadcast(
+        { subject, title, content },
+        token,
+      );
       setBroadcastResult({
         success: true,
-        msg: `¡Campaña emitida con éxito! Se enviaron ${res.sentCount} correos con ${res.errors} errores.`,
+        msg: `Campaña emitida: ${res.sentCount} correos enviados (${res.errors} errores).`,
       });
-      setSubject('');
-      setTitle('');
-      setContent('');
+      setSubject("");
+      setTitle("");
+      setContent("");
     } catch (err: any) {
       setBroadcastResult({
         success: false,
-        msg: err.message || 'Error al emitir la campaña de newsletter.',
+        msg: err.message || "Error al emitir la campaña.",
       });
     } finally {
       setSending(false);
     }
   };
 
-  const filtered = subscribers.filter((s) => {
-    if (!search.trim()) return true;
-    return s.email.toLowerCase().includes(search.toLowerCase());
-  });
-
   return (
-    <div className="space-y-6 max-w-6xl mx-auto">
-      {/* Header Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-[#0d162a] p-6 rounded-3xl border border-white/10">
-        <div>
-          <h1 className="text-2xl font-bold text-white font-[var(--font-montserrat)]">
-            Gestión de Newsletter & Campañas
-          </h1>
-          <p className="text-xs text-slate-400 mt-1">
-            Administra la base de datos de suscriptores y redacta envíos masivos con Resend.
-          </p>
-        </div>
+    <div className="space-y-6">
+      <AdminPageHeader
+        title="Auditoría del Boletín Informativo"
+        description="Supervisa los correos registrados desde el pop-up de suscripción, controla su estado de envío y audita las operaciones realizadas."
+        actions={
+          <>
+            <AdminButton
+              variant="secondary"
+              size="sm"
+              onClick={() => {
+                loadSubscribers();
+                if (activeTab === "audit") loadNewsletterAudit();
+              }}
+            >
+              <FiRefreshCw className="w-3.5 h-3.5" />
+              <span>Actualizar</span>
+            </AdminButton>
+            <AdminButton
+              variant="primary"
+              size="sm"
+              disabled={filtered.length === 0}
+              onClick={handleExportCSV}
+            >
+              <FiDownload className="w-3.5 h-3.5" />
+              <span>Exportar CSV</span>
+            </AdminButton>
+          </>
+        }
+      />
 
-        {/* Tab Buttons */}
-        <div className="flex items-center gap-2 bg-white/5 p-1.5 rounded-2xl border border-white/10">
-          <button
-            onClick={() => setActiveTab('subscribers')}
-            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all ${
-              activeTab === 'subscribers'
-                ? 'bg-[var(--color-yellow)] text-[#060a17] shadow-lg'
-                : 'text-slate-300 hover:text-white'
-            }`}
-          >
-            <FiUsers className="w-4 h-4" />
-            <span>Suscriptores ({subscribers.length})</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab('broadcast')}
-            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all ${
-              activeTab === 'broadcast'
-                ? 'bg-[var(--color-red)] text-white shadow-lg shadow-red-500/20'
-                : 'text-slate-300 hover:text-white'
-            }`}
-          >
-            <FiSend className="w-4 h-4" />
-            <span>Redactar Campaña</span>
-          </button>
-        </div>
+      {/* KPI Strip */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <AdminStatCard
+          label="Total suscriptores"
+          value={metrics.total}
+          hint="Base completa pop-up"
+          icon={<FiUsers className="w-4 h-4" />}
+          tone="info"
+        />
+        <AdminStatCard
+          label="Activos"
+          value={metrics.active}
+          hint={`${metrics.activeRate}% de retención`}
+          icon={<FiUserCheck className="w-4 h-4" />}
+          tone="success"
+        />
+        <AdminStatCard
+          label="Inactivos / Baja"
+          value={metrics.inactive}
+          hint="Excluidos de envíos"
+          icon={<FiUserX className="w-4 h-4" />}
+          tone="brand"
+        />
+        <AdminStatCard
+          label="Nuevos (7 días)"
+          value={metrics.recent7d}
+          hint="Altas recientes"
+          icon={<FiClock className="w-4 h-4" />}
+          tone="warning"
+        />
       </div>
 
-      {activeTab === 'subscribers' ? (
-        <div className="space-y-4">
-          {/* Controls Bar */}
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
-            <div className="relative w-full sm:w-80">
-              <FiSearch className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 w-4 h-4" />
-              <input
-                type="text"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Buscar por correo..."
-                className="w-full bg-[#0d162a] border border-white/10 pl-10 pr-4 py-2.5 rounded-xl text-xs text-white placeholder:text-slate-500 outline-none focus:border-[var(--color-yellow)] transition-colors"
-              />
-            </div>
+      {/* Navigation Tabs */}
+      <AdminFilterPills<NewsletterTab>
+        value={activeTab}
+        onChange={setActiveTab}
+        options={[
+          {
+            value: "subscribers",
+            label: "Suscriptores",
+            count: metrics.total,
+          },
+          { value: "audit", label: "Historial de auditoría" },
+          { value: "broadcast", label: "Emitir campaña" },
+        ]}
+      />
 
-            <button
-              onClick={handleExportCSV}
-              disabled={subscribers.length === 0}
-              className="flex items-center gap-2 bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-semibold px-4 py-2.5 rounded-xl text-slate-200 transition-colors cursor-pointer disabled:opacity-50"
-            >
-              <FiDownload className="w-4 h-4 text-[var(--color-yellow)]" />
-              <span>Exportar CSV</span>
-            </button>
+      {feedback && (
+        <div
+          className={`p-3.5 border text-xs flex items-center gap-2.5 ${
+            feedback.type === "success"
+              ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-200"
+              : "bg-red-500/10 border-red-500/30 text-red-200"
+          }`}
+        >
+          {feedback.type === "success" ? (
+            <FiCheckCircle className="w-4 h-4 flex-shrink-0 text-emerald-400" />
+          ) : (
+            <FiAlertCircle className="w-4 h-4 flex-shrink-0 text-red-400" />
+          )}
+          <span>{feedback.text}</span>
+        </div>
+      )}
+
+      {/* TAB 1: Subscribers Audit */}
+      {activeTab === "subscribers" && (
+        <div className="space-y-4">
+          {/* Mobile-first Filter Toolbar */}
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+            <AdminSearchInput
+              value={search}
+              onChange={setSearch}
+              placeholder="Buscar por correo electrónico..."
+              className="w-full md:w-80"
+            />
+
+            <div className="flex flex-wrap items-center gap-2">
+              <AdminFilterPills<StatusFilter>
+                value={statusFilter}
+                onChange={setStatusFilter}
+                options={[
+                  { value: "ALL", label: "Todos", count: metrics.total },
+                  { value: "ACTIVE", label: "Activos", count: metrics.active },
+                  {
+                    value: "INACTIVE",
+                    label: "Inactivos",
+                    count: metrics.inactive,
+                  },
+                ]}
+              />
+
+              <select
+                aria-label="Ordenar suscriptores"
+                value={sortOrder}
+                onChange={(e) => setSortOrder(e.target.value as SortOrder)}
+                className="min-h-[36px] bg-[#0d162a] border border-white/15 px-3 py-1.5 text-xs text-slate-200 outline-none focus:border-[#d83933]"
+              >
+                <option value="newest">Más recientes</option>
+                <option value="oldest">Más antiguos</option>
+                <option value="email">Correo A–Z</option>
+              </select>
+            </div>
           </div>
 
-          {/* Table */}
           {isLoading ? (
-            <div className="flex items-center justify-center py-16">
-              <FiLoader className="w-8 h-8 text-[var(--color-yellow)] animate-spin" />
-            </div>
+            <AdminSkeletonRows rows={6} />
           ) : filtered.length === 0 ? (
-            <div className="bg-[#0d162a] border border-white/10 rounded-2xl p-12 text-center text-slate-400 text-xs">
-              No se encontraron suscriptores.
-            </div>
+            <AdminEmptyState
+              icon={<FiMail className="w-5 h-5" />}
+              title="No se encontraron suscriptores"
+              description={
+                search || statusFilter !== "ALL"
+                  ? "Prueba ajustando el texto de búsqueda o el filtro de estado."
+                  : "Aún no hay correos registrados desde el pop-up del boletín informativo."
+              }
+            />
           ) : (
-            <div className="bg-[#0d162a] border border-white/10 rounded-2xl overflow-hidden shadow-xl">
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs">
-                  <thead className="bg-white/5 border-b border-white/10 text-slate-400 uppercase tracking-wider font-semibold">
-                    <tr>
-                      <th className="p-4">Correo Electrónico</th>
-                      <th className="p-4">Estado</th>
-                      <th className="p-4">Fecha de Suscripción</th>
-                      <th className="p-4 text-right">Acciones</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-white/5">
-                    {filtered.map((sub) => (
-                      <tr key={sub.id} className="hover:bg-white/[0.02] transition-colors">
-                        <td className="p-4 font-semibold text-white flex items-center gap-2">
-                          <FiMail className="text-slate-500 w-3.5 h-3.5" />
-                          <span>{sub.email}</span>
-                        </td>
-                        <td className="p-4">
-                          <span
-                            className={`px-2.5 py-1 rounded-full text-[10px] font-bold ${
-                              sub.active
-                                ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
-                                : 'bg-red-500/10 text-red-400 border border-red-500/20'
-                            }`}
-                          >
-                            {sub.active ? 'Activo' : 'Inactivo'}
-                          </span>
-                        </td>
-                        <td className="p-4 text-slate-400">
-                          {new Date(sub.createdAt).toLocaleDateString('es-AR', {
-                            day: 'numeric',
-                            month: 'short',
-                            year: 'numeric',
-                          })}
-                        </td>
-                        <td className="p-4 text-right">
-                          <button
-                            onClick={() => handleDeleteSubscriber(sub.id, sub.email)}
-                            className="p-2 rounded-lg bg-red-500/10 hover:bg-red-500 hover:text-white text-red-400 transition-colors"
-                            title="Eliminar suscriptor"
-                          >
-                            <FiTrash2 className="w-3.5 h-3.5" />
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+            <>
+              {/* Mobile Cards (<md) */}
+              <div className="md:hidden space-y-2.5">
+                {filtered.map((sub) => (
+                  <div
+                    key={sub.id}
+                    className="bg-[#0d162a] border border-white/10 p-4 space-y-3"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="text-xs font-semibold text-white break-all">
+                          {sub.email}
+                        </p>
+                        <p className="text-[11px] text-slate-400 admin-tabular mt-1">
+                          Alta: {formatAdminDate(sub.createdAt)}
+                        </p>
+                      </div>
+                      <AdminBadge variant={sub.active ? "success" : "danger"}>
+                        {sub.active ? "Activo" : "Inactivo"}
+                      </AdminBadge>
+                    </div>
+
+                    <div className="flex items-center gap-2 pt-2 border-t border-white/10">
+                      <AdminButton
+                        size="sm"
+                        variant="secondary"
+                        disabled={busyId === sub.id}
+                        onClick={() => handleToggleStatus(sub)}
+                        className="flex-1"
+                      >
+                        {sub.active ? (
+                          <>
+                            <FiToggleLeft className="w-3.5 h-3.5" />
+                            <span>Desactivar</span>
+                          </>
+                        ) : (
+                          <>
+                            <FiToggleRight className="w-3.5 h-3.5 text-emerald-400" />
+                            <span>Reactivar</span>
+                          </>
+                        )}
+                      </AdminButton>
+                      <AdminButton
+                        size="icon"
+                        variant="danger"
+                        disabled={busyId === sub.id}
+                        onClick={() =>
+                          handleDeleteSubscriber(sub.id, sub.email)
+                        }
+                        title="Eliminar suscriptor"
+                        aria-label={`Eliminar ${sub.email}`}
+                      >
+                        <FiTrash2 className="w-3.5 h-3.5" />
+                      </AdminButton>
+                    </div>
+                  </div>
+                ))}
               </div>
+
+              {/* Tablet & Desktop Table (md+) */}
+              <div className="hidden md:block bg-[#0d162a] border border-white/10 overflow-hidden">
+                <div className="overflow-x-auto admin-scroll">
+                  <table className="w-full text-left text-xs">
+                    <thead className="bg-white/[0.03] border-b border-white/10 text-slate-400 uppercase tracking-wider text-[11px] font-semibold">
+                      <tr>
+                        <th className="px-4 py-3">Correo electrónico</th>
+                        <th className="px-4 py-3">Estado</th>
+                        <th className="px-4 py-3">Fecha de suscripción</th>
+                        <th className="px-4 py-3 text-right">Acciones</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-white/10">
+                      {filtered.map((sub) => (
+                        <tr
+                          key={sub.id}
+                          className="hover:bg-white/[0.02] transition-colors"
+                        >
+                          <td className="px-4 py-3.5 font-semibold text-white">
+                            <span className="inline-flex items-center gap-2">
+                              <FiMail className="w-3.5 h-3.5 text-slate-500 flex-shrink-0" />
+                              <span>{sub.email}</span>
+                            </span>
+                          </td>
+                          <td className="px-4 py-3.5">
+                            <AdminBadge
+                              variant={sub.active ? "success" : "danger"}
+                            >
+                              {sub.active ? "Activo" : "Inactivo"}
+                            </AdminBadge>
+                          </td>
+                          <td className="px-4 py-3.5 text-slate-300 admin-tabular">
+                            {formatAdminDateTime(sub.createdAt)}
+                          </td>
+                          <td className="px-4 py-3.5 text-right">
+                            <div className="inline-flex items-center gap-2">
+                              <AdminButton
+                                size="sm"
+                                variant="secondary"
+                                disabled={busyId === sub.id}
+                                onClick={() => handleToggleStatus(sub)}
+                              >
+                                {sub.active ? "Desactivar" : "Reactivar"}
+                              </AdminButton>
+                              <AdminButton
+                                size="icon"
+                                variant="danger"
+                                disabled={busyId === sub.id}
+                                onClick={() =>
+                                  handleDeleteSubscriber(sub.id, sub.email)
+                                }
+                                title="Eliminar suscriptor"
+                                aria-label={`Eliminar ${sub.email}`}
+                              >
+                                <FiTrash2 className="w-3.5 h-3.5" />
+                              </AdminButton>
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </>
+          )}
+        </div>
+      )}
+
+      {/* TAB 2: Newsletter Audit Log */}
+      {activeTab === "audit" && (
+        <div className="space-y-4">
+          {isLoadingAudit ? (
+            <AdminSkeletonRows rows={5} />
+          ) : auditLogs.length === 0 ? (
+            <AdminEmptyState
+              icon={<FiActivity className="w-5 h-5" />}
+              title="Sin movimientos auditados en Boletín"
+              description="Los cambios de estado, bajas de suscriptores y campañas emitidas quedarán registrados aquí con fecha y responsable."
+            />
+          ) : (
+            <div className="bg-[#0d162a] border border-white/10 divide-y divide-white/10">
+              {auditLogs.map((log) => {
+                const act = getAuditActionMeta(log.action);
+                const dept = getDepartmentMeta(log.department);
+                return (
+                  <div
+                    key={log.id}
+                    className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+                  >
+                    <div className="space-y-1 min-w-0">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <AdminBadge variant={act.badge}>{act.label}</AdminBadge>
+                        {log.department && (
+                          <AdminBadge variant={dept.badge}>
+                            {dept.label}
+                          </AdminBadge>
+                        )}
+                      </div>
+                      <p className="text-xs sm:text-sm text-white font-medium">
+                        {log.summary}
+                      </p>
+                      <p className="text-[11px] text-slate-400">
+                        {log.userName} · {log.userEmail}
+                      </p>
+                    </div>
+                    <time className="text-[11px] text-slate-400 admin-tabular flex-shrink-0">
+                      {formatAdminDateTime(log.createdAt)}
+                    </time>
+                  </div>
+                );
+              })}
             </div>
           )}
         </div>
-      ) : (
-        /* Broadcast Composer */
-        <div className="bg-[#0d162a] border border-white/10 p-6 md:p-8 rounded-3xl shadow-2xl">
-          <div className="flex items-center gap-3 mb-6">
-            <div className="w-10 h-10 rounded-xl bg-red-500/10 border border-red-500/20 flex items-center justify-center text-[var(--color-red)]">
-              <FiSend className="w-5 h-5" />
-            </div>
-            <div>
-              <h2 className="text-xl font-bold text-white font-[var(--font-montserrat)]">
-                Emisión de Boletín Masivo (Órbita Semanal)
-              </h2>
-              <p className="text-xs text-slate-400">
-                Se enviará este correo a los {subscribers.filter(s => s.active).length} suscriptores activos mediante la API de Resend.
-              </p>
-            </div>
+      )}
+
+      {/* TAB 3: Broadcast Composer */}
+      {activeTab === "broadcast" && (
+        <div className="bg-[#0d162a] border border-white/10 p-5 sm:p-6 lg:p-8 max-w-3xl">
+          <div className="mb-6">
+            <h2 className="text-base sm:text-lg font-bold text-white font-[var(--font-montserrat)]">
+              Emisión de Boletín Masivo
+            </h2>
+            <p className="text-xs text-slate-400 mt-1">
+              El correo se enviará únicamente a los{" "}
+              <strong className="text-white admin-tabular">
+                {metrics.active}
+              </strong>{" "}
+              suscriptores activos mediante Resend.
+            </p>
           </div>
 
           {broadcastResult && (
             <div
-              className={`mb-6 p-4 rounded-2xl flex items-center gap-3 text-xs animate-fade-in-up ${
+              className={`mb-5 p-3.5 border flex items-center gap-2.5 text-xs ${
                 broadcastResult.success
-                  ? 'bg-emerald-500/10 border border-emerald-500/30 text-emerald-300'
-                  : 'bg-red-500/10 border border-red-500/30 text-red-300'
+                  ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-200"
+                  : "bg-red-500/10 border-red-500/30 text-red-200"
               }`}
             >
               {broadcastResult.success ? (
-                <FiCheckCircle className="w-5 h-5 flex-shrink-0 text-emerald-400" />
+                <FiCheckCircle className="w-4 h-4 flex-shrink-0 text-emerald-400" />
               ) : (
-                <FiAlertCircle className="w-5 h-5 flex-shrink-0 text-[var(--color-red)]" />
+                <FiAlertCircle className="w-4 h-4 flex-shrink-0 text-red-400" />
               )}
               <span>{broadcastResult.msg}</span>
             </div>
@@ -283,68 +629,64 @@ export default function AdminNewsletterPage() {
 
           <form onSubmit={handleSendBroadcast} className="space-y-4 text-xs">
             <div>
-              <label className="block text-slate-300 font-semibold mb-1">
-                Asunto del Correo (Subject) *
+              <label className="block text-slate-300 font-semibold mb-1.5">
+                Asunto del correo *
               </label>
               <input
                 type="text"
                 value={subject}
                 onChange={(e) => setSubject(e.target.value)}
-                placeholder="Ej. 🚀 Órbita Semanal #42: Nuevos hallazgos en el Polo Sur Lunar"
+                placeholder="Ej. Órbita Semanal #42: Nuevos hallazgos lunares"
                 disabled={sending}
-                className="w-full bg-[#060a17] border border-white/15 px-3.5 py-2.5 rounded-xl text-white outline-none focus:border-[var(--color-yellow)] transition-colors"
+                className="w-full min-h-[40px] bg-[#060a17] border border-white/15 px-3.5 py-2 text-white outline-none focus:border-[#d83933] transition-colors"
                 required
               />
             </div>
 
             <div>
-              <label className="block text-slate-300 font-semibold mb-1">
-                Título del Boletín (Encabezado) *
+              <label className="block text-slate-300 font-semibold mb-1.5">
+                Título del boletín *
               </label>
               <input
                 type="text"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                placeholder="Ej. Novedades del Cosmos y Avances Espaciales"
+                placeholder="Ej. Novedades del cosmos y avances espaciales"
                 disabled={sending}
-                className="w-full bg-[#060a17] border border-white/15 px-3.5 py-2.5 rounded-xl text-white outline-none focus:border-[var(--color-yellow)] transition-colors"
+                className="w-full min-h-[40px] bg-[#060a17] border border-white/15 px-3.5 py-2 text-white outline-none focus:border-[#d83933] transition-colors"
                 required
               />
             </div>
 
             <div>
-              <label className="block text-slate-300 font-semibold mb-1">
-                Cuerpo del Boletín *
+              <label className="block text-slate-300 font-semibold mb-1.5">
+                Cuerpo del mensaje *
               </label>
               <textarea
-                rows={8}
+                rows={7}
                 value={content}
                 onChange={(e) => setContent(e.target.value)}
-                placeholder="Estimada comunidad de exploradores, esta semana destacamos los siguientes acontecimientos..."
+                placeholder="Escribe el contenido principal del boletín..."
                 disabled={sending}
-                className="w-full bg-[#060a17] border border-white/15 p-3.5 rounded-xl text-white outline-none focus:border-[var(--color-yellow)] transition-colors font-mono"
+                className="w-full bg-[#060a17] border border-white/15 p-3.5 text-white outline-none focus:border-[#d83933] transition-colors"
                 required
               />
             </div>
 
-            <div className="pt-4 border-t border-white/10 flex items-center justify-end">
-              <button
+            <div className="pt-4 border-t border-white/10 flex justify-end">
+              <AdminButton
                 type="submit"
-                disabled={sending}
-                className="flex items-center gap-2 bg-[var(--color-red)] hover:bg-red-700 text-white font-[var(--font-montserrat)] font-bold text-xs uppercase px-8 py-3 rounded-xl transition-all shadow-lg hover:shadow-red-500/25 disabled:opacity-50 cursor-pointer"
+                variant="primary"
+                loading={sending}
+                disabled={metrics.active === 0}
               >
-                {sending ? (
-                  <>
-                    <FiLoader className="w-4 h-4 animate-spin" />
-                    <span>Enviando campaña a suscriptores...</span>
-                  </>
-                ) : (
-                  <>
-                    <FiSend className="w-4 h-4" />
-                    <span>Emitir Boletín a Todos ({subscribers.filter(s => s.active).length})</span>
-                  </>
-                )}
-              </button>
+                <FiSend className="w-3.5 h-3.5" />
+                <span>
+                  {sending
+                    ? "Enviando campaña..."
+                    : `Emitir a ${metrics.active} suscriptores`}
+                </span>
+              </AdminButton>
             </div>
           </form>
         </div>
