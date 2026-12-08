@@ -2,6 +2,10 @@ import { Injectable, Logger } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { Resend } from "resend";
 import { buildNewsletterWelcomeHtml } from "./newsletter-welcome.template";
+import {
+  buildNewsNotificationHtml,
+  type NewsNotificationArticle,
+} from "./news-notification.template";
 
 @Injectable()
 export class MailService {
@@ -29,7 +33,7 @@ export class MailService {
    * Envía correo de bienvenida tras suscribirse al newsletter.
    */
   async sendNewsletterWelcome(toEmail: string): Promise<boolean> {
-    const subject = "🚀 ¡Bienvenido a Órbita Semanal — Jóvenes en Órbita!";
+    const subject = "¡Bienvenido a Jóvenes en Órbita!";
     const siteUrl =
       this.configService.get<string>("CORS_ORIGIN")?.split(",")[0]?.trim() ||
       "https://jovenesenorbita.com.ar";
@@ -66,6 +70,57 @@ export class MailService {
       );
       return true;
     }
+  }
+
+  /**
+   * Envía notificación por correo a todos los suscriptores cuando se publica una nueva noticia.
+   */
+  async sendNewsNotificationEmail(
+    recipients: string[],
+    article: NewsNotificationArticle,
+  ): Promise<{ sentCount: number; errors: number }> {
+    let sentCount = 0;
+    let errors = 0;
+
+    const subject = `Nueva noticia: ${article.title} — Jóvenes en Órbita`;
+    const siteUrl =
+      this.configService.get<string>("CORS_ORIGIN")?.split(",")[0]?.trim() ||
+      "https://www.jovenesenorbita.com.ar";
+    const html = buildNewsNotificationHtml({ article, siteUrl });
+
+    for (const recipient of recipients) {
+      if (this.resend) {
+        try {
+          const { error } = await this.resend.emails.send({
+            from: this.fromEmail,
+            to: recipient,
+            subject,
+            html,
+          });
+          if (error) {
+            this.logger.error(
+              `❌ Resend rejected news notification to ${recipient}: ${error.message} (${error.name})`,
+            );
+            errors++;
+          } else {
+            sentCount++;
+          }
+        } catch (err) {
+          this.logger.error(
+            `❌ Failed to send news notification to ${recipient}:`,
+            err,
+          );
+          errors++;
+        }
+      } else {
+        this.logger.log(
+          `[DEV MODE] Simulated news notification to ${recipient}: "${subject}"`,
+        );
+        sentCount++;
+      }
+    }
+
+    return { sentCount, errors };
   }
 
   /**

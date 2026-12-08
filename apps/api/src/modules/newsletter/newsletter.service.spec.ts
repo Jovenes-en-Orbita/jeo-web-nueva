@@ -3,7 +3,6 @@ import { ConflictException, NotFoundException } from "@nestjs/common";
 import { NewsletterService } from "./newsletter.service";
 import { PrismaService } from "../../prisma/prisma.service";
 import { MailService } from "../mail/mail.service";
-import { GoogleSheetsService } from "./google-sheets.service";
 
 describe("NewsletterService", () => {
   let service: NewsletterService;
@@ -11,8 +10,8 @@ describe("NewsletterService", () => {
   let mailService: {
     sendNewsletterWelcome: jest.Mock;
     sendBroadcastEmail: jest.Mock;
+    sendNewsNotificationEmail: jest.Mock;
   };
-  let googleSheetsService: { appendSubscriber: jest.Mock };
 
   beforeEach(async () => {
     prisma = {
@@ -30,10 +29,9 @@ describe("NewsletterService", () => {
       sendBroadcastEmail: jest
         .fn()
         .mockResolvedValue({ sentCount: 1, errors: 0 }),
-    };
-
-    googleSheetsService = {
-      appendSubscriber: jest.fn().mockResolvedValue(true),
+      sendNewsNotificationEmail: jest
+        .fn()
+        .mockResolvedValue({ sentCount: 2, errors: 0 }),
     };
 
     const module: TestingModule = await Test.createTestingModule({
@@ -41,7 +39,6 @@ describe("NewsletterService", () => {
         NewsletterService,
         { provide: PrismaService, useValue: prisma },
         { provide: MailService, useValue: mailService },
-        { provide: GoogleSheetsService, useValue: googleSheetsService },
       ],
     }).compile();
 
@@ -74,11 +71,6 @@ describe("NewsletterService", () => {
       });
       expect(result.id).toBe("sub-123");
       expect(result.email).toBe("nuevo@orbita.com");
-      expect(googleSheetsService.appendSubscriber).toHaveBeenCalledWith({
-        id: "sub-123",
-        email: "nuevo@orbita.com",
-        subscribedAt: now,
-      });
       expect(mailService.sendNewsletterWelcome).toHaveBeenCalledWith(
         "nuevo@orbita.com",
       );
@@ -93,6 +85,48 @@ describe("NewsletterService", () => {
       });
 
       await expect(service.subscribe(dto)).rejects.toThrow(ConflictException);
+    });
+  });
+
+  describe("notifyNewArticle", () => {
+    it("should send news notification email to all active subscribers", async () => {
+      prisma.newsletterSubscriber.findMany.mockResolvedValue([
+        { id: "sub-1", email: "uno@orbita.com", active: true },
+        { id: "sub-2", email: "dos@orbita.com", active: true },
+      ]);
+
+      const article = {
+        title: "Lanzamiento de prueba",
+        summary: "Resumen breve de la noticia espacial",
+        slug: "lanzamiento-de-prueba",
+        author: "Equipo JEO",
+        readTimeMinutes: 5,
+        categoryName: "Misiones",
+      };
+
+      const result = await service.notifyNewArticle(article);
+
+      expect(prisma.newsletterSubscriber.findMany).toHaveBeenCalledWith({
+        where: { active: true },
+      });
+      expect(mailService.sendNewsNotificationEmail).toHaveBeenCalledWith(
+        ["uno@orbita.com", "dos@orbita.com"],
+        article,
+      );
+      expect(result).toEqual({ sentCount: 2, errors: 0, totalRecipients: 2 });
+    });
+
+    it("should skip sending if there are no active subscribers", async () => {
+      prisma.newsletterSubscriber.findMany.mockResolvedValue([]);
+
+      const result = await service.notifyNewArticle({
+        title: "Sin suscriptores",
+        summary: "Resumen",
+        slug: "sin-suscriptores",
+      });
+
+      expect(mailService.sendNewsNotificationEmail).not.toHaveBeenCalled();
+      expect(result).toEqual({ sentCount: 0, errors: 0, totalRecipients: 0 });
     });
   });
 

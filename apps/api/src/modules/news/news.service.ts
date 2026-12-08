@@ -5,6 +5,7 @@ import {
   BadRequestException,
   Optional,
   Inject,
+  Logger,
 } from "@nestjs/common";
 import type {
   NewsArticle,
@@ -28,9 +29,11 @@ import {
 } from "./queries/news-query.interfaces";
 import { NewsQueryBuilder } from "./queries/news-query.builder";
 import { PrismaNewsSearchStrategy } from "./queries/prisma-news-search.strategy";
+import { NewsletterService } from "../newsletter/newsletter.service";
 
 @Injectable()
 export class NewsService {
+  private readonly logger = new Logger(NewsService.name);
   private readonly searchStrategy: INewsSearchStrategy;
 
   constructor(
@@ -38,6 +41,8 @@ export class NewsService {
     @Optional()
     @Inject(NEWS_SEARCH_STRATEGY)
     searchStrategy?: INewsSearchStrategy,
+    @Optional()
+    private readonly newsletterService?: NewsletterService,
   ) {
     this.searchStrategy =
       searchStrategy ?? new PrismaNewsSearchStrategy(this.prisma);
@@ -215,10 +220,16 @@ export class NewsService {
 
     await this.syncArticleImageToGallery(created);
 
+    if (created.status === "PUBLISHED") {
+      this.notifySubscribersAboutArticle(created);
+    }
+
     return this.mapToDto(created);
   }
 
   async update(id: string, dto: UpdateNewsDto): Promise<NewsArticle> {
+    let previousStatus: string | undefined;
+
     const updated = await this.runInTransaction(async (tx) => {
       const existing = await tx.newsArticle.findUnique({
         where: { id },
@@ -231,6 +242,8 @@ export class NewsService {
       if (!existing) {
         throw new NotFoundException(`Noticia con id "${id}" no encontrada`);
       }
+
+      previousStatus = existing.status;
 
       if (dto.slug !== undefined) {
         const trimmedSlug = dto.slug.trim();
@@ -470,7 +483,41 @@ export class NewsService {
 
     await this.syncArticleImageToGallery(updated);
 
+    if (previousStatus !== "PUBLISHED" && updated.status === "PUBLISHED") {
+      this.notifySubscribersAboutArticle(updated);
+    }
+
     return this.mapToDto(updated);
+  }
+
+  /**
+   * Dispara la notificación por email a los suscriptores del newsletter en segundo plano.
+   */
+  private notifySubscribersAboutArticle(article: any): void {
+    if (!this.newsletterService) return;
+
+    const primaryCategory =
+      Array.isArray(article.categories) && article.categories.length > 0
+        ? article.categories[0]?.name
+        : Array.isArray(article.tags) && article.tags.length > 0
+          ? article.tags[0]
+          : null;
+
+    this.newsletterService
+      .notifyNewArticle({
+        title: article.title,
+        summary: article.summary,
+        slug: article.slug,
+        imageUrl: article.imageUrl,
+        author: article.author,
+        readTimeMinutes: article.readTimeMinutes,
+        categoryName: primaryCategory,
+      })
+      .catch((err) => {
+        this.logger.error(
+          `Error enviando notificación de noticia "${article.slug}": ${err?.message ?? err}`,
+        );
+      });
   }
 
   async delete(id: string): Promise<{ success: boolean; message: string }> {
