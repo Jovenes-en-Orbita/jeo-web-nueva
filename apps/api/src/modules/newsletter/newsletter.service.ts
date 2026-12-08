@@ -6,7 +6,7 @@ import {
 } from "@nestjs/common";
 import { PrismaService } from "../../prisma/prisma.service";
 import { MailService } from "../mail/mail.service";
-import { GoogleSheetsService } from "./google-sheets.service";
+import type { NewsNotificationArticle } from "../mail/news-notification.template";
 import { SubscribeNewsletterDto } from "./dto/subscribe-newsletter.dto";
 import { NewsletterBroadcastDto } from "./dto/newsletter-broadcast.dto";
 import type { NewsletterSubscriberResponse } from "@jeo/shared";
@@ -18,7 +18,6 @@ export class NewsletterService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly mailService: MailService,
-    private readonly googleSheetsService: GoogleSheetsService,
   ) {}
 
   /**
@@ -47,12 +46,6 @@ export class NewsletterService {
         data: { active: true },
       });
 
-      await this.googleSheetsService.appendSubscriber({
-        id: reactivated.id,
-        email: reactivated.email,
-        subscribedAt: reactivated.updatedAt ?? new Date(),
-      });
-
       await this.mailService.sendNewsletterWelcome(cleanEmail);
 
       return {
@@ -71,13 +64,6 @@ export class NewsletterService {
         email: cleanEmail,
         active: true,
       },
-    });
-
-    // Sync subscriber to Google Sheets (non-blocking on failure)
-    await this.googleSheetsService.appendSubscriber({
-      id: subscriber.id,
-      email: subscriber.email,
-      subscribedAt: subscriber.createdAt,
     });
 
     // Send confirmation email asynchronously
@@ -161,6 +147,39 @@ export class NewsletterService {
       errors: result.errors,
       totalRecipients: emails.length,
       message: `Campaña enviada a ${result.sentCount} suscriptores con éxito.`,
+    };
+  }
+
+  /**
+   * Notifica por correo a todos los suscriptores activos cuando se publica una nueva noticia.
+   */
+  async notifyNewArticle(article: NewsNotificationArticle) {
+    const activeSubscribers = await this.prisma.newsletterSubscriber.findMany({
+      where: { active: true },
+    });
+
+    if (activeSubscribers.length === 0) {
+      return {
+        sentCount: 0,
+        errors: 0,
+        totalRecipients: 0,
+      };
+    }
+
+    const emails = activeSubscribers.map((s) => s.email);
+    const result = await this.mailService.sendNewsNotificationEmail(
+      emails,
+      article,
+    );
+
+    this.logger.log(
+      `🛰️ News notification for "${article.slug}": sent=${result.sentCount}, errors=${result.errors}, total=${emails.length}`,
+    );
+
+    return {
+      sentCount: result.sentCount,
+      errors: result.errors,
+      totalRecipients: emails.length,
     };
   }
 }
