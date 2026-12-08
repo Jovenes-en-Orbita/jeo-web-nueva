@@ -3,6 +3,7 @@ import { ConflictException, NotFoundException } from "@nestjs/common";
 import { NewsletterService } from "./newsletter.service";
 import { PrismaService } from "../../prisma/prisma.service";
 import { MailService } from "../mail/mail.service";
+import { AuditService } from "../audit/audit.service";
 
 describe("NewsletterService", () => {
   let service: NewsletterService;
@@ -39,6 +40,10 @@ describe("NewsletterService", () => {
         NewsletterService,
         { provide: PrismaService, useValue: prisma },
         { provide: MailService, useValue: mailService },
+        {
+          provide: AuditService,
+          useValue: { log: jest.fn().mockResolvedValue(undefined) },
+        },
       ],
     }).compile();
 

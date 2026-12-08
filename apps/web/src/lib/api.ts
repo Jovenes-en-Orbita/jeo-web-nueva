@@ -22,7 +22,13 @@ import type {
   LoginDto,
   AuthResponse,
   AdminUser,
+  AdminUserWithStats,
   AdminDashboardStats,
+  CreateAdminUserDto,
+  UpdateAdminUserDto,
+  AuditLogItem,
+  PaginatedAuditLogsResponse,
+  NewsletterSubscriberItem,
   CreateConstellationDto,
   UpdateConstellationDto,
   UpdateNewsDto,
@@ -613,10 +619,28 @@ export async function adminSyncGallerySiteAssets(token: string) {
 }
 
 // ── Newsletter & Broadcast (Admin) ──
-export async function adminGetSubscribers(token: string) {
-  return fetchAuthApi<
-    Array<{ id: string; email: string; active: boolean; createdAt: string }>
-  >("/newsletter/subscribers", token);
+export async function adminGetSubscribers(
+  token: string,
+): Promise<NewsletterSubscriberItem[]> {
+  return fetchAuthApi<NewsletterSubscriberItem[]>(
+    "/newsletter/subscribers",
+    token,
+  );
+}
+
+export async function adminUpdateSubscriberStatus(
+  id: string,
+  active: boolean,
+  token: string,
+): Promise<NewsletterSubscriberItem> {
+  return fetchAuthApi<NewsletterSubscriberItem>(
+    `/newsletter/subscribers/${id}`,
+    token,
+    {
+      method: "PATCH",
+      body: JSON.stringify({ active }),
+    },
+  );
 }
 
 export async function adminDeleteSubscriber(id: string, token: string) {
@@ -699,3 +723,89 @@ export async function adminUpdateStat(
     body: JSON.stringify(dto),
   });
 }
+
+// ── Usuarios por Departamento (Dirección JEO) ──
+export async function adminGetUsers(
+  token: string,
+  params?: { department?: string; search?: string; active?: string },
+): Promise<AdminUserWithStats[]> {
+  const query = new URLSearchParams();
+  if (params?.department && params.department !== "ALL") {
+    query.set("department", params.department);
+  }
+  if (params?.search?.trim()) query.set("search", params.search.trim());
+  if (params?.active && params.active !== "ALL") {
+    query.set("active", params.active);
+  }
+  const qs = query.toString() ? `?${query.toString()}` : "";
+  return fetchAuthApi<AdminUserWithStats[]>(`/admin/users${qs}`, token);
+}
+
+export async function adminCreateUser(
+  dto: CreateAdminUserDto,
+  token: string,
+): Promise<AdminUserWithStats> {
+  return fetchAuthApi<AdminUserWithStats>("/admin/users", token, {
+    method: "POST",
+    body: JSON.stringify(dto),
+  });
+}
+
+export async function adminUpdateUser(
+  id: string,
+  dto: UpdateAdminUserDto,
+  token: string,
+): Promise<AdminUserWithStats> {
+  return fetchAuthApi<AdminUserWithStats>(`/admin/users/${id}`, token, {
+    method: "PATCH",
+    body: JSON.stringify(dto),
+  });
+}
+
+export async function adminDeleteUser(
+  id: string,
+  token: string,
+): Promise<{ success: boolean; message: string }> {
+  return fetchAuthApi<{ success: boolean; message: string }>(
+    `/admin/users/${id}`,
+    token,
+    { method: "DELETE" },
+  );
+}
+
+// ── Bitácora de Auditoría (Admin) ──
+export async function adminGetAuditLogs(
+  token: string,
+  params?: {
+    userId?: string;
+    department?: string;
+    section?: string;
+    action?: string;
+    search?: string;
+    page?: number;
+    limit?: number;
+  },
+): Promise<PaginatedAuditLogsResponse> {
+  const query = new URLSearchParams();
+  if (params?.userId) query.set("userId", params.userId);
+  if (params?.department && params.department !== "ALL") {
+    query.set("department", params.department);
+  }
+  if (params?.section && params.section !== "ALL") {
+    query.set("section", params.section);
+  }
+  if (params?.action && params.action !== "ALL") {
+    query.set("action", params.action);
+  }
+  if (params?.search?.trim()) query.set("search", params.search.trim());
+  if (params?.page) query.set("page", String(params.page));
+  if (params?.limit) query.set("limit", String(params.limit));
+
+  const qs = query.toString() ? `?${query.toString()}` : "";
+  return fetchAuthApi<PaginatedAuditLogsResponse>(
+    `/admin/audit-logs${qs}`,
+    token,
+  );
+}
+
+export type { AuditLogItem };

@@ -216,16 +216,46 @@ model NewsletterSubscriber {
 }
 
 model User {
-  id           String   @id @default(uuid())
-  email        String   @unique
-  passwordHash String   @map("password_hash")
+  id           String     @id @default(uuid())
+  email        String     @unique
+  passwordHash String     @map("password_hash")
   name         String
-  role         String   @default("ADMIN") // SUPERADMIN, ADMIN, EDITOR
+  role         String     @default("EDITOR") // SUPERADMIN, ADMIN, EDITOR
+  department   String?    @default("PERIODISMO") // DIRECCION, PERIODISMO, INFORMACION
+  active       Boolean    @default(true)
+  lastLoginAt  DateTime?  @map("last_login_at")
 
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  auditLogs    AuditLog[]
 
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  @@index([department])
+  @@index([active])
   @@map("users")
+}
+
+model AuditLog {
+  id         String   @id @default(uuid())
+  userId     String?  @map("user_id")
+  user       User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  userName   String   @map("user_name")
+  userEmail  String   @map("user_email")
+  department String?
+  action     String   // CREATE, UPDATE, DELETE, LOGIN, BROADCAST, TOGGLE_STATUS
+  section    String   // NEWS, GALLERY, NEWSLETTER, USERS, AUTH
+  entityType String?  @map("entity_type")
+  entityId   String?  @map("entity_id")
+  summary    String
+  metadata   Json?
+
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  @@index([userId])
+  @@index([department])
+  @@index([section])
+  @@index([createdAt(sort: Desc)])
+  @@map("audit_logs")
 }
 
 model ApplicationSubmission {
