@@ -44,7 +44,7 @@ export function buildNewsletterWelcomeHtml(options?: {
                 </h1>
 
                 <p style="margin: 0 0 16px 0; font-size: 15px; line-height: 1.7; color: #374151;">
-                  Te confirmamos que tu suscripción a nuestro boletín se realizó correctamente. A partir de ahora recibirás novedades y publicaciones seleccionadas por nuestro equipo editorial.
+                  Te confirmamos que tu suscripción a nuestro boletín se realizó correctamente. A partir de ahora recibirás novedades y publicaciones seleccionadas por nuestro equipo.
                 </p>
 
                 <p style="margin: 0 0 24px 0; font-size: 15px; line-height: 1.7; color: #374151;">
@@ -60,11 +60,6 @@ export function buildNewsletterWelcomeHtml(options?: {
                   <tr>
                     <td style="padding: 12px 0; border-bottom: 1px solid #e5e7eb; font-size: 14px; line-height: 1.6; color: #374151;">
                       <strong style="color: #111827;">Sector espacial argentino:</strong> avances científicos, desarrollos satelitales y proyectos locales.
-                    </td>
-                  </tr>
-                  <tr>
-                    <td style="padding: 12px 0; border-bottom: 1px solid #e5e7eb; font-size: 14px; line-height: 1.6; color: #374151;">
-                      <strong style="color: #111827;">Astronomía y efemérides:</strong> eventos celestes destacados, divulgación y astrofotografía.
                     </td>
                   </tr>
                 </table>

@@ -44,7 +44,6 @@ export function buildNewsNotificationHtml(options: {
 
   const safeTitle = escapeHtml(article.title);
   const safeSummary = escapeHtml(article.summary);
-  const safeAuthor = escapeHtml(article.author?.trim() || "Equipo JEO");
   const safeCategory = article.categoryName
     ? escapeHtml(article.categoryName.trim())
     : "Noticias";
@@ -95,9 +94,6 @@ export function buildNewsNotificationHtml(options: {
                     <td style="font-size: 13px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: #0f172a;">
                       JÓVENES EN ÓRBITA
                     </td>
-                    <td align="right" style="font-size: 12px; color: #4b5563;">
-                      Nueva publicación
-                    </td>
                   </tr>
                 </table>
               </td>
@@ -114,9 +110,6 @@ export function buildNewsNotificationHtml(options: {
                   ${safeTitle}
                 </h1>
 
-                <p style="margin: 0 0 24px 0; font-size: 13px; color: #4b5563;">
-                  Por ${safeAuthor}
-                </p>
 ${coverSection}
                 <p style="margin: 0 0 28px 0; font-size: 15px; line-height: 1.75; color: #374151;">
                   ${safeSummary}
