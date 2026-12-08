@@ -2,7 +2,9 @@ export function buildNewsletterWelcomeHtml(options?: {
   siteUrl?: string;
   year?: number;
 }): string {
-  const siteUrl = options?.siteUrl || "https://jovenesenorbita.com.ar";
+  const siteUrl = (
+    options?.siteUrl || "https://www.jovenesenorbita.com.ar"
+  ).replace(/\/+$/, "");
   const year = options?.year ?? new Date().getFullYear();
 
   return `<!DOCTYPE html>
@@ -10,156 +12,89 @@ export function buildNewsletterWelcomeHtml(options?: {
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Bienvenido a Órbita Semanal — Jóvenes en Órbita</title>
+    <title>¡Bienvenido a Jóvenes en Órbita!</title>
   </head>
-  <body style="margin: 0; padding: 0; background-color: #030612; font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #e2e8f0; -webkit-font-smoothing: antialiased;">
+  <body style="margin: 0; padding: 0; background-color: #f4f5f7; font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #1f2937; -webkit-font-smoothing: antialiased;">
     <!-- Preheader -->
     <div style="display: none; max-height: 0; overflow: hidden; opacity: 0; mso-hide: all;">
-      Transmisión confirmada: ya sos parte de Órbita Semanal, el boletín de ciencia y tecnología espacial de Jóvenes en Órbita.
+      Gracias por suscribirte al boletín de Jóvenes en Órbita. Tu suscripción ha sido confirmada.
     </div>
 
-    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #030612; padding: 32px 12px;">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #f4f5f7; padding: 40px 16px;">
       <tr>
         <td align="center">
-          <!-- Main Card -->
-          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width: 620px; background-color: #080e1f; border-radius: 16px; overflow: hidden; border: 1px solid #1e293b; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);">
-            <!-- Telemetry Top Bar -->
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width: 580px; background-color: #ffffff; border: 1px solid #e5e7eb; border-radius: 8px; overflow: hidden;">
+            <!-- Header -->
             <tr>
-              <td style="background: linear-gradient(90deg, #0b132b 0%, #161b3a 50%, #0b132b 100%); padding: 12px 28px; border-bottom: 1px solid #1e293b;">
-                <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
-                  <tr>
-                    <td style="font-family: 'Consolas', 'Courier New', monospace; font-size: 12px; letter-spacing: 1.4px; color: #38bdf8; text-transform: uppercase;">
-                      ● ENLACE ESTABLECIDO // ÓRBITA SEMANAL
-                    </td>
-                    <td align="right" style="font-family: 'Consolas', 'Courier New', monospace; font-size: 12px; letter-spacing: 1px; color: #94a3b8;">
-                      JEO-SYS-01
-                    </td>
-                  </tr>
-                </table>
+              <td style="padding: 32px 40px 24px 40px; border-bottom: 1px solid #e5e7eb;">
+                <p style="margin: 0; font-size: 13px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: #0f172a;">
+                  JÓVENES EN ÓRBITA
+                </p>
+                <p style="margin: 4px 0 0 0; font-size: 12px; color: #4b5563;">
+                  Divulgación científica y espacial
+                </p>
               </td>
             </tr>
 
-            <!-- Hero Header -->
+            <!-- Body -->
             <tr>
-              <td style="padding: 40px 32px 30px 32px; text-align: center; background: radial-gradient(circle at 50% 0%, #1d2654 0%, #080e1f 72%);">
-                <div style="display: inline-block; padding: 6px 14px; border-radius: 999px; border: 1px solid rgba(56, 189, 248, 0.35); background-color: rgba(56, 189, 248, 0.08); color: #7dd3fc; font-family: 'Consolas', 'Courier New', monospace; font-size: 12px; letter-spacing: 1.4px; text-transform: uppercase; margin-bottom: 18px;">
-                  DIVULGACIÓN CIENTÍFICA &amp; ESPACIAL
-                </div>
-                <h1 style="margin: 0 0 10px 0; font-size: 28px; line-height: 1.2; font-weight: 800; letter-spacing: 2px; text-transform: uppercase; color: #ffffff;">
-                  JÓVENES EN <span style="color: #d83933;">ÓRBITA</span>
+              <td style="padding: 36px 40px 32px 40px;">
+                <h1 style="margin: 0 0 18px 0; font-size: 24px; line-height: 1.3; font-weight: 700; color: #111827;">
+                  ¡Bienvenido a Jóvenes en Órbita!
                 </h1>
-                <p style="margin: 0; font-size: 14px; line-height: 1.6; color: #94a3b8;">
-                  Bienvenido a bordo. Tu suscripción al boletín astronómico y espacial está activa.
-                </p>
-              </td>
-            </tr>
 
-            <!-- Mission Briefing Box -->
-            <tr>
-              <td style="padding: 0 28px 24px 28px;">
-                <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #0d162c; border: 1px solid #263963; border-radius: 10px;">
+                <p style="margin: 0 0 16px 0; font-size: 15px; line-height: 1.7; color: #374151;">
+                  Te confirmamos que tu suscripción a nuestro boletín se realizó correctamente. A partir de ahora recibirás novedades y publicaciones seleccionadas por nuestro equipo editorial.
+                </p>
+
+                <p style="margin: 0 0 24px 0; font-size: 15px; line-height: 1.7; color: #374151;">
+                  En nuestras comunicaciones compartimos contenido sobre:
+                </p>
+
+                <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin-bottom: 28px; border-top: 1px solid #e5e7eb;">
                   <tr>
-                    <td style="padding: 22px 24px;">
-                      <p style="margin: 0 0 8px 0; font-family: 'Consolas', 'Courier New', monospace; font-size: 12px; letter-spacing: 1.4px; color: #f87171; text-transform: uppercase;">
-                        ESTADO DE MISIÓN: SUSCRIPCIÓN CONFIRMADA
-                      </p>
-                      <h2 style="margin: 0 0 12px 0; font-size: 20px; color: #ffffff; font-weight: 700;">
-                        ¡Despegamos juntos hacia el cosmos!
-                      </h2>
-                      <p style="margin: 0; font-size: 14px; line-height: 1.65; color: #cbd5e1;">
-                        Cada entrega reúne lo más relevante de la exploración espacial, la astrofísica y la tecnología aeroespacial, explicado con rigor científico y lenguaje claro.
-                      </p>
+                    <td style="padding: 12px 0; border-bottom: 1px solid #e5e7eb; font-size: 14px; line-height: 1.6; color: #374151;">
+                      <strong style="color: #111827;">Misiones y lanzamientos:</strong> seguimiento de los principales hitos de la exploración espacial internacional.
+                    </td>
+                  </tr>
+                  <tr>
+                    <td style="padding: 12px 0; border-bottom: 1px solid #e5e7eb; font-size: 14px; line-height: 1.6; color: #374151;">
+                      <strong style="color: #111827;">Sector espacial argentino:</strong> avances científicos, desarrollos satelitales y proyectos locales.
+                    </td>
+                  </tr>
+                  <tr>
+                    <td style="padding: 12px 0; border-bottom: 1px solid #e5e7eb; font-size: 14px; line-height: 1.6; color: #374151;">
+                      <strong style="color: #111827;">Astronomía y efemérides:</strong> eventos celestes destacados, divulgación y astrofotografía.
                     </td>
                   </tr>
                 </table>
-              </td>
-            </tr>
 
-            <!-- Telemetry Feature Grid -->
-            <tr>
-              <td style="padding: 0 28px 28px 28px;">
-                <p style="margin: 0 0 14px 0; font-family: 'Consolas', 'Courier New', monospace; font-size: 12px; letter-spacing: 1.4px; color: #38bdf8; text-transform: uppercase;">
-                  ¿QUÉ RECIBIRÁS EN TU RADAR?
-                </p>
-
-                <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
+                <table role="presentation" cellspacing="0" cellpadding="0" border="0">
                   <tr>
-                    <td width="50%" valign="top" style="padding: 0 6px 12px 0;">
-                      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #0c1428; border: 1px solid #1b2744; border-radius: 10px;">
-                        <tr>
-                          <td style="padding: 16px;">
-                            <div style="font-family: 'Consolas', 'Courier New', monospace; font-size: 12px; color: #38bdf8; margin-bottom: 6px;">01 // MISIONES</div>
-                            <div style="font-size: 14px; font-weight: 700; color: #ffffff; margin-bottom: 4px;">Lanzamientos y Sondas</div>
-                            <div style="font-size: 13px; line-height: 1.55; color: #cbd5e1;">Seguimiento de Artemis, JWST, SpaceX, ESA y nuevas fronteras orbitales.</div>
-                          </td>
-                        </tr>
-                      </table>
-                    </td>
-                    <td width="50%" valign="top" style="padding: 0 0 12px 6px;">
-                      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #0c1428; border: 1px solid #1b2744; border-radius: 10px;">
-                        <tr>
-                          <td style="padding: 16px;">
-                            <div style="font-family: 'Consolas', 'Courier New', monospace; font-size: 12px; color: #38bdf8; margin-bottom: 6px;">02 // ECOSISTEMA</div>
-                            <div style="font-size: 14px; font-weight: 700; color: #ffffff; margin-bottom: 4px;">Sector Espacial Local</div>
-                            <div style="font-size: 13px; line-height: 1.55; color: #cbd5e1;">Novedades de CONAE, INVAP, satélites y talento científico argentino.</div>
-                          </td>
-                        </tr>
-                      </table>
-                    </td>
-                  </tr>
-                  <tr>
-                    <td width="50%" valign="top" style="padding: 0 6px 0 0;">
-                      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #0c1428; border: 1px solid #1b2744; border-radius: 10px;">
-                        <tr>
-                          <td style="padding: 16px;">
-                            <div style="font-family: 'Consolas', 'Courier New', monospace; font-size: 12px; color: #38bdf8; margin-bottom: 6px;">03 // EFEMÉRIDES</div>
-                            <div style="font-size: 14px; font-weight: 700; color: #ffffff; margin-bottom: 4px;">Calendario Celeste</div>
-                            <div style="font-size: 13px; line-height: 1.55; color: #cbd5e1;">Eclipses, lluvias de meteoros, conjunciones y tránsitos observables.</div>
-                          </td>
-                        </tr>
-                      </table>
-                    </td>
-                    <td width="50%" valign="top" style="padding: 0 0 0 6px;">
-                      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #0c1428; border: 1px solid #1b2744; border-radius: 10px;">
-                        <tr>
-                          <td style="padding: 16px;">
-                            <div style="font-family: 'Consolas', 'Courier New', monospace; font-size: 12px; color: #38bdf8; margin-bottom: 6px;">04 // OBSERVATORIO</div>
-                            <div style="font-size: 14px; font-weight: 700; color: #ffffff; margin-bottom: 4px;">Astrofotografía</div>
-                            <div style="font-size: 13px; line-height: 1.55; color: #cbd5e1;">Capturas destacadas del cielo profundo con ficha técnica y coordenadas.</div>
-                          </td>
-                        </tr>
-                      </table>
+                    <td>
+                      <a
+                        href="${siteUrl}"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        style="display: inline-block; background-color: #0f172a; color: #ffffff; text-decoration: none; font-size: 14px; font-weight: 600; padding: 12px 24px; border-radius: 6px;"
+                      >
+                        Visitar el sitio web
+                      </a>
                     </td>
                   </tr>
                 </table>
-              </td>
-            </tr>
-
-            <!-- CTA Button -->
-            <tr>
-              <td align="center" style="padding: 4px 28px 34px 28px;">
-                <a
-                  href="${siteUrl}"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  style="display: inline-block; background-color: #d83933; color: #ffffff; text-decoration: none; font-size: 13px; font-weight: 700; letter-spacing: 1.4px; text-transform: uppercase; padding: 14px 32px; border-radius: 8px; border: 1px solid #ef4444;"
-                >
-                  Explorar el Portal JEO →
-                </a>
               </td>
             </tr>
 
             <!-- Footer -->
             <tr>
-              <td style="background-color: #050915; padding: 22px 28px; border-top: 1px solid #162038; text-align: center;">
-                <p style="margin: 0 0 8px 0; font-size: 13px; color: #cbd5e1; line-height: 1.5;">
-                  Sin spam. Solo ciencia, tecnología y divulgación espacial de alta calidad.
+              <td style="background-color: #f9fafb; padding: 24px 40px; border-top: 1px solid #e5e7eb;">
+                <p style="margin: 0 0 6px 0; font-size: 12px; line-height: 1.5; color: #4b5563;">
+                  Recibiste este correo porque te suscribiste a las novedades de Jóvenes en Órbita.
                 </p>
-                <p style="margin: 0 0 6px 0; font-size: 12px; color: #94a3b8;">
-                  © ${year} Jóvenes en Órbita (JEO). Todos los derechos reservados.
-                </p>
-                <p style="margin: 0; font-size: 12px; color: #94a3b8;">
-                  Contacto: <a href="mailto:jovenesenorbita@gmail.com" style="color: #38bdf8; text-decoration: none;">jovenesenorbita@gmail.com</a>
+                <p style="margin: 0; font-size: 12px; line-height: 1.5; color: #4b5563;">
+                  © ${year} Jóvenes en Órbita (JEO) · Contacto:
+                  <a href="mailto:jovenesenorbita@gmail.com" style="color: #0f172a; text-decoration: underline;">jovenesenorbita@gmail.com</a>
                 </p>
               </td>
             </tr>

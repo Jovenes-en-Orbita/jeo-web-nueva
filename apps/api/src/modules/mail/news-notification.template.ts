@@ -47,30 +47,27 @@ export function buildNewsNotificationHtml(options: {
   const safeAuthor = escapeHtml(article.author?.trim() || "Equipo JEO");
   const safeCategory = article.categoryName
     ? escapeHtml(article.categoryName.trim())
-    : "ACTUALIDAD ESPACIAL";
+    : "Noticias";
   const readTime =
     article.readTimeMinutes && article.readTimeMinutes > 0
-      ? `${article.readTimeMinutes} MIN DE LECTURA`
-      : "LECTURA BREVE";
+      ? `${article.readTimeMinutes} min de lectura`
+      : "Lectura breve";
 
   const articleUrl = `${siteUrl}/noticias/${encodeURIComponent(article.slug)}`;
   const coverUrl = resolveCoverImageUrl(article.imageUrl, siteUrl);
 
   const coverSection = coverUrl
     ? `
-            <!-- Cover Image -->
-            <tr>
-              <td style="padding: 0 28px 20px 28px;">
-                <a href="${articleUrl}" target="_blank" rel="noopener noreferrer" style="display: block; text-decoration: none;">
-                  <img
-                    src="${escapeHtml(coverUrl)}"
-                    alt="${safeTitle}"
-                    width="564"
-                    style="display: block; width: 100%; max-height: 300px; object-fit: cover; border-radius: 12px; border: 1px solid #1e2d4f;"
-                  />
-                </a>
-              </td>
-            </tr>`
+                <div style="margin: 0 0 24px 0;">
+                  <a href="${articleUrl}" target="_blank" rel="noopener noreferrer" style="display: block; text-decoration: none;">
+                    <img
+                      src="${escapeHtml(coverUrl)}"
+                      alt="${safeTitle}"
+                      width="500"
+                      style="display: block; width: 100%; max-height: 280px; object-fit: cover; border-radius: 6px; border: 1px solid #e5e7eb;"
+                    />
+                  </a>
+                </div>`
     : "";
 
   return `<!DOCTYPE html>
@@ -80,90 +77,77 @@ export function buildNewsNotificationHtml(options: {
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>${safeTitle} — Jóvenes en Órbita</title>
   </head>
-  <body style="margin: 0; padding: 0; background-color: #030612; font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #e2e8f0; -webkit-font-smoothing: antialiased;">
+  <body style="margin: 0; padding: 0; background-color: #f4f5f7; font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #1f2937; -webkit-font-smoothing: antialiased;">
     <!-- Preheader -->
     <div style="display: none; max-height: 0; overflow: hidden; opacity: 0; mso-hide: all;">
       ${safeSummary}
     </div>
 
-    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #030612; padding: 32px 12px;">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #f4f5f7; padding: 40px 16px;">
       <tr>
         <td align="center">
-          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width: 620px; background-color: #080e1f; border-radius: 16px; overflow: hidden; border: 1px solid #1e293b; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);">
-            <!-- Telemetry Top Bar -->
-            <tr>
-              <td style="background: linear-gradient(90deg, #0b132b 0%, #161b3a 50%, #0b132b 100%); padding: 12px 28px; border-bottom: 1px solid #1e293b;">
-                <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
-                  <tr>
-                    <td style="font-family: 'Consolas', 'Courier New', monospace; font-size: 12px; letter-spacing: 1.4px; color: #38bdf8; text-transform: uppercase;">
-                      ● NUEVA NOTICIA // ÓRBITA SEMANAL
-                    </td>
-                    <td align="right" style="font-family: 'Consolas', 'Courier New', monospace; font-size: 12px; letter-spacing: 1px; color: #94a3b8;">
-                      ${readTime}
-                    </td>
-                  </tr>
-                </table>
-              </td>
-            </tr>
-
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width: 580px; background-color: #ffffff; border: 1px solid #e5e7eb; border-radius: 8px; overflow: hidden;">
             <!-- Header -->
             <tr>
-              <td style="padding: 34px 28px 22px 28px; background: radial-gradient(circle at 50% 0%, #1d2654 0%, #080e1f 75%);">
-                <div style="display: inline-block; padding: 5px 12px; border-radius: 999px; border: 1px solid rgba(56, 189, 248, 0.35); background-color: rgba(56, 189, 248, 0.08); color: #7dd3fc; font-family: 'Consolas', 'Courier New', monospace; font-size: 12px; letter-spacing: 1.3px; text-transform: uppercase; margin-bottom: 16px;">
-                  ${safeCategory}
-                </div>
-                <h1 style="margin: 0 0 12px 0; font-size: 26px; line-height: 1.25; font-weight: 800; color: #ffffff;">
-                  ${safeTitle}
-                </h1>
-                <p style="margin: 0; font-family: 'Consolas', 'Courier New', monospace; font-size: 12px; color: #94a3b8; letter-spacing: 0.8px; text-transform: uppercase;">
-                  POR ${safeAuthor}
-                </p>
-              </td>
-            </tr>
-${coverSection}
-            <!-- Brief Reading Card -->
-            <tr>
-              <td style="padding: 0 28px 26px 28px;">
-                <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #0d162c; border: 1px solid #263963; border-radius: 10px;">
+              <td style="padding: 28px 40px 22px 40px; border-bottom: 1px solid #e5e7eb;">
+                <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
                   <tr>
-                    <td style="padding: 22px 24px;">
-                      <p style="margin: 0 0 10px 0; font-family: 'Consolas', 'Courier New', monospace; font-size: 12px; letter-spacing: 1.4px; color: #38bdf8; text-transform: uppercase;">
-                        RESUMEN DE LECTURA
-                      </p>
-                      <p style="margin: 0; font-size: 15px; line-height: 1.7; color: #e2e8f0;">
-                        ${safeSummary}
-                      </p>
+                    <td style="font-size: 13px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: #0f172a;">
+                      JÓVENES EN ÓRBITA
+                    </td>
+                    <td align="right" style="font-size: 12px; color: #4b5563;">
+                      Nueva publicación
                     </td>
                   </tr>
                 </table>
               </td>
             </tr>
 
-            <!-- CTA Button -->
+            <!-- Body -->
             <tr>
-              <td align="center" style="padding: 2px 28px 34px 28px;">
-                <a
-                  href="${articleUrl}"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  style="display: inline-block; background-color: #d83933; color: #ffffff; text-decoration: none; font-size: 13px; font-weight: 700; letter-spacing: 1.4px; text-transform: uppercase; padding: 14px 32px; border-radius: 8px; border: 1px solid #ef4444;"
-                >
-                  Leer noticia completa →
-                </a>
+              <td style="padding: 36px 40px 34px 40px;">
+                <p style="margin: 0 0 10px 0; font-size: 12px; font-weight: 600; letter-spacing: 0.8px; text-transform: uppercase; color: #4b5563;">
+                  ${safeCategory} · ${readTime}
+                </p>
+
+                <h1 style="margin: 0 0 10px 0; font-size: 24px; line-height: 1.3; font-weight: 700; color: #111827;">
+                  ${safeTitle}
+                </h1>
+
+                <p style="margin: 0 0 24px 0; font-size: 13px; color: #4b5563;">
+                  Por ${safeAuthor}
+                </p>
+${coverSection}
+                <p style="margin: 0 0 28px 0; font-size: 15px; line-height: 1.75; color: #374151;">
+                  ${safeSummary}
+                </p>
+
+                <table role="presentation" cellspacing="0" cellpadding="0" border="0">
+                  <tr>
+                    <td>
+                      <a
+                        href="${articleUrl}"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        style="display: inline-block; background-color: #0f172a; color: #ffffff; text-decoration: none; font-size: 14px; font-weight: 600; padding: 12px 24px; border-radius: 6px;"
+                      >
+                        Leer noticia completa
+                      </a>
+                    </td>
+                  </tr>
+                </table>
               </td>
             </tr>
 
             <!-- Footer -->
             <tr>
-              <td style="background-color: #050915; padding: 22px 28px; border-top: 1px solid #162038; text-align: center;">
-                <p style="margin: 0 0 8px 0; font-size: 13px; color: #cbd5e1; line-height: 1.5;">
-                  Recibiste este correo porque estás suscrito al boletín de <strong>Jóvenes en Órbita</strong>.
+              <td style="background-color: #f9fafb; padding: 24px 40px; border-top: 1px solid #e5e7eb;">
+                <p style="margin: 0 0 6px 0; font-size: 12px; line-height: 1.5; color: #4b5563;">
+                  Recibiste este correo porque estás suscrito al boletín de Jóvenes en Órbita.
                 </p>
-                <p style="margin: 0 0 6px 0; font-size: 12px; color: #94a3b8;">
-                  © ${year} Jóvenes en Órbita (JEO). Todos los derechos reservados.
-                </p>
-                <p style="margin: 0; font-size: 12px; color: #94a3b8;">
-                  Contacto: <a href="mailto:jovenesenorbita@gmail.com" style="color: #38bdf8; text-decoration: none;">jovenesenorbita@gmail.com</a>
+                <p style="margin: 0; font-size: 12px; line-height: 1.5; color: #4b5563;">
+                  © ${year} Jóvenes en Órbita (JEO) · Contacto:
+                  <a href="mailto:jovenesenorbita@gmail.com" style="color: #0f172a; text-decoration: underline;">jovenesenorbita@gmail.com</a>
                 </p>
               </td>
             </tr>
