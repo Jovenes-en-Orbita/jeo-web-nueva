@@ -4,7 +4,6 @@ import React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AdminAuthProvider, useAdminAuth } from "@/context/AdminAuthContext";
-import { Logo } from "@/components/ui/Logo";
 import {
   FiGrid,
   FiFileText,
@@ -17,7 +16,6 @@ import {
   // FiTrendingUp,
   FiLogOut,
   FiExternalLink,
-  FiShield,
   FiLoader,
 } from "react-icons/fi";
 
@@ -65,21 +63,6 @@ function AdminShell({ children }: { children: React.ReactNode }) {
       {/* Sidebar */}
       <aside className="w-full md:w-64 bg-[#090e1c] border-r border-white/10 flex flex-col justify-between flex-shrink-0">
         <div>
-          {/* Brand header */}
-          <div className="p-6 border-b border-white/10 flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <Logo size={36} showText={false} />
-              <div>
-                <span className="font-[var(--font-montserrat)] font-bold text-sm text-white tracking-wider block">
-                  INTRANET JEO
-                </span>
-                <span className="text-[10px] text-[var(--color-yellow)] uppercase tracking-widest font-semibold">
-                  Control Panel
-                </span>
-              </div>
-            </div>
-          </div>
-
           {/* Nav links */}
           <nav className="p-4 space-y-1.5">
             {NAV_ITEMS.map((item) => {
@@ -107,35 +90,31 @@ function AdminShell({ children }: { children: React.ReactNode }) {
 
         {/* User Info & Logout */}
         <div className="p-4 border-t border-white/10 bg-white/[0.02]">
-          <div className="flex items-center justify-between mb-3 px-2">
-            <div className="overflow-hidden">
-              <span className="text-xs font-bold text-white block truncate">
-                {user.name}
-              </span>
-              <span className="text-[10px] text-slate-400 block truncate flex items-center gap-1">
-                <FiShield className="text-[var(--color-yellow)] w-3 h-3" />
-                {user.role}
-              </span>
+          <div className="flex items-center justify-between gap-2 px-1">
+            <span className="text-xs font-bold text-white truncate">
+              {user.name}
+            </span>
+
+            <div className="flex items-center gap-1.5 flex-shrink-0">
+              <Link
+                href="/"
+                target="_blank"
+                title="Ver Web Pública"
+                aria-label="Ver Web Pública"
+                className="flex items-center justify-center p-2 bg-white/5 hover:bg-white/10 rounded-xl text-slate-300 transition-colors"
+              >
+                <FiExternalLink className="w-3.5 h-3.5 text-[var(--color-yellow)]" />
+              </Link>
+
+              <button
+                onClick={logout}
+                title="Cerrar Sesión"
+                aria-label="Cerrar Sesión"
+                className="flex items-center justify-center p-2 bg-red-500/10 hover:bg-red-500/20 text-red-300 rounded-xl transition-colors cursor-pointer border border-red-500/20"
+              >
+                <FiLogOut className="w-3.5 h-3.5" />
+              </button>
             </div>
-          </div>
-
-          <div className="flex flex-col gap-2">
-            <Link
-              href="/"
-              target="_blank"
-              className="flex items-center justify-center gap-2 p-2 bg-white/5 hover:bg-white/10 rounded-xl text-[11px] text-slate-300 font-semibold transition-colors"
-            >
-              <FiExternalLink className="w-3.5 h-3.5 text-[var(--color-yellow)]" />
-              <span>Ver Web Pública</span>
-            </Link>
-
-            <button
-              onClick={logout}
-              className="flex items-center justify-center gap-2 p-2 bg-red-500/10 hover:bg-red-500/20 text-red-300 rounded-xl text-[11px] font-semibold transition-colors cursor-pointer border border-red-500/20"
-            >
-              <FiLogOut className="w-3.5 h-3.5" />
-              <span>Cerrar Sesión</span>
-            </button>
           </div>
         </div>
       </aside>
