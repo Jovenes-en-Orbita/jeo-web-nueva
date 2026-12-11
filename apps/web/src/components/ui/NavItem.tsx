@@ -55,22 +55,22 @@ export const MENU = (t: Translator): NavMenu[] => [
     label: t("about"),
     columns: [
       [
-        { label: "Conoce a JEO", href: "/noticias" },
+        { label: t("about"), href: "/noticias" },
         { label: "Nuestro equipo", href: "/noticias" },
       ],
       [
         {
-          label: "Unirme a JEO",
+          label: t("joinJEO"),
           children: [
-            { label: "Formulario de postulación", href: "/noticias" },
-            { label: "Preguntas frecuentes", href: "/noticias" },
+            { label: t("applicationForm"), href: "/noticias" },
+            { label: t("frequentlyAskedQuestions"), href: "/noticias" },
           ],
         },
         {
-          label: "Colaborá con nosotros",
+          label: t("collaborateWithUs"),
           children: [
-            { label: "Resumen de impacto 2026", href: "/noticias" },
-            { label: "Aliados", href: "/noticias" },
+            { label: t("impactSummary"), href: "/noticias" },
+            { label: t("allies"), href: "/noticias" },
           ],
         },
       ],
@@ -93,27 +93,3 @@ export const MENU = (t: Translator): NavMenu[] => [
     href: "/contacto",
   },
 ];
-
-// export const buildMenu = (t: Translator): NavMenu[] => [
-//   {
-//     id: "universo",
-//     label: t("universe"),
-//     columns: [
-//       [
-//         { label: t("origin"), href: "/universo/origen" },
-//         { label: t("structures"), href: "/universo/estructuras" },
-//         {
-//           label: t("solarSystem"),
-//           children: [
-//             { label: t("planets"), href: "/universo/sistema-solar/planetas" },
-//             { label: t("moons"), href: "/universo/sistema-solar/lunas" },
-//           ],
-//         },
-//       ],
-//       // ...resto de columnas igual, cambiando cada texto por t("clave")
-//     ],
-//   },
-//   { id: "quienes", label: t("about"), columns: [/* ... */] },
-//   { id: "multimedia", label: t("multimedia"), columns: [/* ... */] },
-//   { id: "contacto", label: t("contact"), href: "/contacto" },
-// ];
