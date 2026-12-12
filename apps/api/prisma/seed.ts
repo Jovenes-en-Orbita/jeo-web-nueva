@@ -11,6 +11,16 @@ interface SeedCategory {
   description?: string;
 }
 
+interface SeedGalleryCollection {
+  slug: string;
+  title: string;
+  description: string;
+  category?: string;
+  tags?: string[];
+  featured?: boolean;
+  rotationFrequency?: string;
+}
+
 interface SeedReference {
   title: string;
   author?: string;
@@ -30,10 +40,16 @@ interface SeedArticle {
   categorySlugs: string[];
   tags: string[];
   references: SeedReference[];
+  imageUrl?: string | null;
+  coverImageCaption?: string | null;
+  photographer?: string | null;
+  creditUrl?: string | null;
+  galleryCollectionSlug?: string | null;
 }
 
 interface NewsSeedPayload {
   categories: SeedCategory[];
+  galleryCollections?: SeedGalleryCollection[];
   articles: SeedArticle[];
 }
 
@@ -64,11 +80,11 @@ async function seedAdminUser() {
   console.log(`👤 Main admin user seeded: ${adminUser.email}`);
 }
 
-async function seedNews() {
+async function seedNewsAndGallery() {
   const dataPath = path.join(__dirname, "data", "news-seed.json");
   if (!fs.existsSync(dataPath)) {
     console.warn(
-      `⚠️ News seed file not found at ${dataPath}, skipping news seed.`,
+      `⚠️ News seed file not found at ${dataPath}, skipping news & gallery seed.`,
     );
     return;
   }
@@ -76,6 +92,7 @@ async function seedNews() {
   const raw = fs.readFileSync(dataPath, "utf-8");
   const payload: NewsSeedPayload = JSON.parse(raw);
 
+  // 1. Categorías de noticias
   console.log(`🏷️  Seeding ${payload.categories.length} news categories...`);
   const categoryIdBySlug = new Map<string, string>();
 
@@ -95,10 +112,46 @@ async function seedNews() {
     categoryIdBySlug.set(saved.slug, saved.id);
   }
 
-  console.log(`📰 Seeding ${payload.articles.length} news articles...`);
-  let seededCount = 0;
+  // 2. Colecciones de galería relacionadas
+  const collections = payload.galleryCollections || [];
+  const collectionIdBySlug = new Map<string, string>();
 
-  for (const article of payload.articles) {
+  if (collections.length > 0) {
+    console.log(`🖼️  Seeding ${collections.length} gallery collections...`);
+    for (const col of collections) {
+      const savedCol = await prisma.galleryCollection.upsert({
+        where: { slug: col.slug },
+        update: {
+          title: col.title,
+          description: col.description,
+          category: col.category ?? null,
+          tags: col.tags ?? [],
+          featured: Boolean(col.featured),
+          rotationFrequency: col.rotationFrequency || "semanal",
+        },
+        create: {
+          slug: col.slug,
+          title: col.title,
+          description: col.description,
+          category: col.category ?? null,
+          tags: col.tags ?? [],
+          featured: Boolean(col.featured),
+          rotationFrequency: col.rotationFrequency || "semanal",
+        },
+      });
+      collectionIdBySlug.set(savedCol.slug || col.slug, savedCol.id);
+    }
+  }
+
+  // 3. Noticias + Imágenes sincronizadas en Galería
+  console.log(
+    `📰 Seeding ${payload.articles.length} news articles & gallery images...`,
+  );
+  let seededArticles = 0;
+  let seededImages = 0;
+
+  for (let idx = 0; idx < payload.articles.length; idx++) {
+    const article = payload.articles[idx];
     const categoryConnections = article.categorySlugs
       .map((slug) => categoryIdBySlug.get(slug))
       .filter((id): id is string => Boolean(id))
@@ -113,7 +166,7 @@ async function seedNews() {
 
     const publishedDate = new Date(article.date);
 
-    await prisma.newsArticle.upsert({
+    const savedArticle = await prisma.newsArticle.upsert({
       where: { slug: article.slug },
       update: {
         title: article.title,
@@ -124,6 +177,10 @@ async function seedNews() {
         readTimeMinutes: article.readTimeMinutes,
         status: article.status || "PUBLISHED",
         tags: article.tags || [],
+        ...(article.imageUrl ? { imageUrl: article.imageUrl } : {}),
+        ...(article.coverImageCaption
+          ? { coverImageCaption: article.coverImageCaption }
+          : {}),
         categories: {
           set: categoryConnections,
         },
@@ -142,6 +199,8 @@ async function seedNews() {
         readTimeMinutes: article.readTimeMinutes,
         status: article.status || "PUBLISHED",
         tags: article.tags || [],
+        imageUrl: article.imageUrl ?? null,
+        coverImageCaption: article.coverImageCaption ?? null,
         categories: {
           connect: categoryConnections,
         },
@@ -150,16 +209,71 @@ async function seedNews() {
         },
       },
     });
+    seededArticles++;
 
-    seededCount++;
+    // Vincular o dejar pendiente en GalleryImage (sourceType = "NEWS", sourceId = article.id)
+    if (article.imageUrl && article.imageUrl.trim() !== "") {
+      const targetCollectionId = article.galleryCollectionSlug
+        ? (collectionIdBySlug.get(article.galleryCollectionSlug) ?? null)
+        : null;
+      const galleryStatus = targetCollectionId ? "LINKED" : "PENDING";
+
+      const existingImage = await prisma.galleryImage.findFirst({
+        where: {
+          sourceType: "NEWS",
+          sourceId: savedArticle.id,
+        },
+      });
+
+      if (existingImage) {
+        await prisma.galleryImage.update({
+          where: { id: existingImage.id },
+          data: {
+            url: article.imageUrl,
+            alt: article.title,
+            caption: article.coverImageCaption ?? article.summary,
+            photographer: article.photographer ?? article.author,
+            creditUrl: article.creditUrl ?? null,
+            tags: article.tags || [],
+            capturedAt: publishedDate,
+            collectionId: existingImage.collectionId ?? targetCollectionId,
+            status:
+              existingImage.collectionId || targetCollectionId
+                ? "LINKED"
+                : "PENDING",
+          },
+        });
+      } else {
+        await prisma.galleryImage.create({
+          data: {
+            url: article.imageUrl,
+            alt: article.title,
+            caption: article.coverImageCaption ?? article.summary,
+            photographer: article.photographer ?? article.author,
+            creditUrl: article.creditUrl ?? null,
+            tags: article.tags || [],
+            capturedAt: publishedDate,
+            order: idx,
+            featured: idx < 6,
+            status: galleryStatus,
+            sourceType: "NEWS",
+            sourceId: savedArticle.id,
+            collectionId: targetCollectionId,
+          },
+        });
+      }
+      seededImages++;
+    }
   }
 
-  console.log(`✅ ${seededCount} news articles seeded successfully.`);
+  console.log(
+    `✅ ${seededArticles} news articles and ${seededImages} gallery images seeded successfully.`,
+  );
 }
 
 async function main() {
   await seedAdminUser();
-  await seedNews();
+  await seedNewsAndGallery();
 }
 
 main()
