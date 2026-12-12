@@ -46,7 +46,7 @@ jobs:
           VERCEL_PROJECT_ID: ${{ secrets.VERCEL_API_PROJECT_ID }}
         run: |
           vercel pull --yes --environment=preview --token=${{ secrets.VERCEL_TOKEN }}
-          API_URL=$(vercel deploy --prebuilt=false --token=${{ secrets.VERCEL_TOKEN }})
+          API_URL=$(vercel deploy --token=${{ secrets.VERCEL_TOKEN }})
           echo "api_url=${API_URL}" >> $GITHUB_OUTPUT
           echo "🚀 API Preview desplegada en: ${API_URL}"
 
