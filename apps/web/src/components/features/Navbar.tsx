@@ -69,8 +69,11 @@ export function Navbar({ menus: menusProp, onLanguageClick }: NavbarProps) {
     cancelClose();
     closeTimer.current = window.setTimeout(() => setOpenMenu(null), 150);
   };
-  const mouseOnly = (fn: () => void) => (e: ReactPointerEvent) => {
-    if (e.pointerType === "mouse") fn(); // en touch manda el click
+  const handleHeaderPointerEnter = (e: ReactPointerEvent) => {
+    if (e.pointerType === "mouse") cancelClose();
+  };
+  const handleHeaderPointerLeave = (e: ReactPointerEvent) => {
+    if (e.pointerType === "mouse") scheduleClose();
   };
   const closeAll = () => {
     setOpenMenu(null);
@@ -195,8 +198,8 @@ export function Navbar({ menus: menusProp, onLanguageClick }: NavbarProps) {
       ref={headerRef}
       onKeyDown={onKeyDown}
       onBlur={onBlur}
-      onPointerEnter={mouseOnly(cancelClose)}
-      onPointerLeave={mouseOnly(scheduleClose)}
+      onPointerEnter={handleHeaderPointerEnter}
+      onPointerLeave={handleHeaderPointerLeave}
       // className={`sticky top-0 z-50 w-full text-white duration-200 motion-reduce:transition-none ${
       //   anyOpen ? "bg-[#05040f]" : "absolute inset-x-0 bg-transparent backdrop-blur-md"
       // }`}
@@ -215,10 +218,12 @@ export function Navbar({ menus: menusProp, onLanguageClick }: NavbarProps) {
                   return (
                     <li
                       key={menu.id}
-                      onPointerEnter={mouseOnly(() => {
-                        cancelClose();
-                        setOpenMenu(null);
-                      })}
+                      onPointerEnter={(e) => {
+                        if (e.pointerType === "mouse") {
+                          cancelClose();
+                          setOpenMenu(null);
+                        }
+                      }}
                       className="hover:text-[#6f90e6]"
                     >
                       <a href={menu.href} className={triggerCls}>
@@ -231,10 +236,12 @@ export function Navbar({ menus: menusProp, onLanguageClick }: NavbarProps) {
                 return (
                   <li
                     key={menu.id}
-                    onPointerEnter={mouseOnly(() => {
-                      cancelClose();
-                      setOpenMenu(menu.id);
-                    })}
+                    onPointerEnter={(e) => {
+                      if (e.pointerType === "mouse") {
+                        cancelClose();
+                        setOpenMenu(menu.id);
+                      }
+                    }}
                   >
                     <button
                       type="button"

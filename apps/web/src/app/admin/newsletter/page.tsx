@@ -56,6 +56,7 @@ export default function AdminNewsletterPage() {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("ALL");
   const [sortOrder, setSortOrder] = useState<SortOrder>("newest");
+  const [nowMs, setNowMs] = useState<number>(() => Date.now());
   const [isLoading, setIsLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{
@@ -83,6 +84,7 @@ export default function AdminNewsletterPage() {
     try {
       const data = await adminGetSubscribers(token);
       setSubscribers(data);
+      setNowMs(Date.now());
     } catch (err) {
       console.error("Error loading subscribers:", err);
       setFeedback({
@@ -125,13 +127,13 @@ export default function AdminNewsletterPage() {
     const total = subscribers.length;
     const active = subscribers.filter((s) => s.active).length;
     const inactive = total - active;
-    const sevenDaysAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
+    const sevenDaysAgo = nowMs - 7 * 24 * 60 * 60 * 1000;
     const recent7d = subscribers.filter(
       (s) => new Date(s.createdAt).getTime() >= sevenDaysAgo,
     ).length;
     const activeRate = total > 0 ? Math.round((active / total) * 100) : 0;
     return { total, active, inactive, recent7d, activeRate };
-  }, [subscribers]);
+  }, [subscribers, nowMs]);
 
   const filtered = useMemo(() => {
     const term = search.trim().toLowerCase();
