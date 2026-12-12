@@ -7,6 +7,7 @@ import {
   Param,
   Query,
   Body,
+  Request,
   UseGuards,
 } from "@nestjs/common";
 import {
@@ -25,6 +26,7 @@ import type {
   PaginatedGalleryImagesResponse,
 } from "@jeo/shared";
 import { GalleryService } from "./gallery.service";
+import { AuditService } from "../audit/audit.service";
 import { JwtAuthGuard } from "../auth/jwt-auth.guard";
 import {
   CreateGalleryCollectionDto,
@@ -43,7 +45,10 @@ import {
 @ApiTags("gallery")
 @Controller("gallery")
 export class GalleryController {
-  constructor(private readonly galleryService: GalleryService) {}
+  constructor(
+    private readonly galleryService: GalleryService,
+    private readonly auditService: AuditService,
+  ) {}
 
   // ══════════════════════════════════════════════════════════════════════════
   // ── Consultas Públicas ──
@@ -114,8 +119,18 @@ export class GalleryController {
   @ApiResponse({ status: 201, description: "Colección creada" })
   async createCollection(
     @Body() dto: CreateGalleryCollectionDto,
+    @Request() req: any,
   ): Promise<GalleryCollection> {
-    return this.galleryService.createCollection(dto);
+    const created = await this.galleryService.createCollection(dto);
+    await this.auditService.log({
+      actor: req?.user,
+      action: "CREATE",
+      section: "GALLERY",
+      entityType: "GalleryCollection",
+      entityId: created.id,
+      summary: `Creó la colección "${created.title}"`,
+    });
+    return created;
   }
 
   @Patch("collections/:id")
@@ -126,8 +141,18 @@ export class GalleryController {
   async updateCollection(
     @Param("id") id: string,
     @Body() dto: UpdateGalleryCollectionDto,
+    @Request() req: any,
   ): Promise<GalleryCollection> {
-    return this.galleryService.updateCollection(id, dto);
+    const updated = await this.galleryService.updateCollection(id, dto);
+    await this.auditService.log({
+      actor: req?.user,
+      action: "UPDATE",
+      section: "GALLERY",
+      entityType: "GalleryCollection",
+      entityId: updated.id,
+      summary: `Actualizó la colección "${updated.title}"`,
+    });
+    return updated;
   }
 
   @Delete("collections/:id")
@@ -138,8 +163,17 @@ export class GalleryController {
       "Eliminar una colección fotográfica moviendo sus imágenes a pendientes de vincular (Admin)",
   })
   @ApiResponse({ status: 200, description: "Colección eliminada" })
-  async deleteCollection(@Param("id") id: string) {
-    return this.galleryService.deleteCollection(id);
+  async deleteCollection(@Param("id") id: string, @Request() req: any) {
+    const result = await this.galleryService.deleteCollection(id);
+    await this.auditService.log({
+      actor: req?.user,
+      action: "DELETE",
+      section: "GALLERY",
+      entityType: "GalleryCollection",
+      entityId: id,
+      summary: `Eliminó una colección fotográfica (ID: ${id.slice(0, 8)})`,
+    });
+    return result;
   }
 
   // ══════════════════════════════════════════════════════════════════════════
@@ -171,8 +205,20 @@ export class GalleryController {
       "Añadir una fotografía con metadatos astrofotográficos (a colección o como pendiente) (Admin)",
   })
   @ApiResponse({ status: 201, description: "Fotografía añadida" })
-  async addImage(@Body() dto: CreateGalleryImageDto): Promise<GalleryImage> {
-    return this.galleryService.addImage(dto);
+  async addImage(
+    @Body() dto: CreateGalleryImageDto,
+    @Request() req: any,
+  ): Promise<GalleryImage> {
+    const created = await this.galleryService.addImage(dto);
+    await this.auditService.log({
+      actor: req?.user,
+      action: "CREATE",
+      section: "GALLERY",
+      entityType: "GalleryImage",
+      entityId: created.id,
+      summary: `Agregó la imagen "${created.alt}" a la galería`,
+    });
+    return created;
   }
 
   @Patch("images/:id/assign")
@@ -185,8 +231,18 @@ export class GalleryController {
   async assignImage(
     @Param("id") id: string,
     @Body() dto: AssignGalleryImageDto,
+    @Request() req: any,
   ): Promise<GalleryImage> {
-    return this.galleryService.assignImageToCollection(id, dto);
+    const assigned = await this.galleryService.assignImageToCollection(id, dto);
+    await this.auditService.log({
+      actor: req?.user,
+      action: "UPDATE",
+      section: "GALLERY",
+      entityType: "GalleryImage",
+      entityId: assigned.id,
+      summary: `Vinculó la imagen "${assigned.alt}" a una colección`,
+    });
+    return assigned;
   }
 
   @Patch("images/:id")
@@ -200,8 +256,18 @@ export class GalleryController {
   async updateImage(
     @Param("id") id: string,
     @Body() dto: UpdateGalleryImageDto,
+    @Request() req: any,
   ): Promise<GalleryImage> {
-    return this.galleryService.updateImage(id, dto);
+    const updated = await this.galleryService.updateImage(id, dto);
+    await this.auditService.log({
+      actor: req?.user,
+      action: "UPDATE",
+      section: "GALLERY",
+      entityType: "GalleryImage",
+      entityId: updated.id,
+      summary: `Actualizó la imagen "${updated.alt}"`,
+    });
+    return updated;
   }
 
   @Delete("images/:id")
@@ -209,8 +275,17 @@ export class GalleryController {
   @ApiBearerAuth()
   @ApiOperation({ summary: "Eliminar una fotografía (Admin)" })
   @ApiResponse({ status: 200, description: "Fotografía eliminada" })
-  async deleteImage(@Param("id") id: string) {
-    return this.galleryService.deleteImage(id);
+  async deleteImage(@Param("id") id: string, @Request() req: any) {
+    const result = await this.galleryService.deleteImage(id);
+    await this.auditService.log({
+      actor: req?.user,
+      action: "DELETE",
+      section: "GALLERY",
+      entityType: "GalleryImage",
+      entityId: id,
+      summary: `Eliminó una imagen de la galería (ID: ${id.slice(0, 8)})`,
+    });
+    return result;
   }
 
   @Post("sync-site-assets")

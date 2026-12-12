@@ -3,6 +3,7 @@ import type {
   CreateArticleReferenceDto,
   UpdateArticleReferenceDto,
 } from "./news";
+import type { Department, UserRole } from "./auth";
 
 /**
  * Métricas generales para el dashboard de la intranet.
@@ -10,9 +11,13 @@ import type {
 export interface AdminDashboardStats {
   totalArticles: number;
   totalSubscribers: number;
+  inactiveSubscribers?: number;
   pendingApplications: number;
   totalConstellations: number;
   totalGalleryImages: number;
+  totalUsers?: number;
+  activeUsers?: number;
+  recentAuditLogsCount?: number;
   serverStatus: "online" | "degraded" | "offline";
   uptimeSeconds: number;
 }
@@ -176,4 +181,75 @@ export interface NewsletterBroadcastDto {
  */
 export interface UpdateApplicationStatusDto {
   status: "PENDING" | "REVIEWED" | "ACCEPTED" | "REJECTED";
+}
+
+/**
+ * Suscriptor del boletín informativo (auditoría).
+ */
+export interface NewsletterSubscriberItem {
+  id: string;
+  email: string;
+  active: boolean;
+  createdAt: string;
+  updatedAt?: string;
+}
+
+/**
+ * DTO para crear un usuario de departamento.
+ */
+export interface CreateAdminUserDto {
+  name: string;
+  email: string;
+  password: string;
+  department: Department;
+  role?: UserRole;
+  active?: boolean;
+}
+
+/**
+ * DTO para modificar un usuario de departamento.
+ */
+export interface UpdateAdminUserDto {
+  name?: string;
+  email?: string;
+  password?: string;
+  department?: Department;
+  role?: UserRole;
+  active?: boolean;
+}
+
+/**
+ * Registro de auditoría de actividad en la intranet.
+ */
+export interface AuditLogItem {
+  id: string;
+  userId?: string | null;
+  userName: string;
+  userEmail: string;
+  department?: Department | string | null;
+  action:
+    | "CREATE"
+    | "UPDATE"
+    | "DELETE"
+    | "LOGIN"
+    | "BROADCAST"
+    | "TOGGLE_STATUS"
+    | string;
+  section: "NEWS" | "GALLERY" | "NEWSLETTER" | "USERS" | "AUTH" | string;
+  entityType?: string | null;
+  entityId?: string | null;
+  summary: string;
+  metadata?: Record<string, unknown> | null;
+  createdAt: string;
+}
+
+/**
+ * Respuesta paginada de registros de auditoría.
+ */
+export interface PaginatedAuditLogsResponse {
+  data: AuditLogItem[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
 }

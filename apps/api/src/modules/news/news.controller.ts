@@ -7,6 +7,7 @@ import {
   Param,
   Query,
   Body,
+  Request,
   UseGuards,
 } from "@nestjs/common";
 import {
@@ -24,6 +25,7 @@ import type {
   PaginatedNewsResponse,
 } from "@jeo/shared";
 import { NewsService } from "./news.service";
+import { AuditService } from "../audit/audit.service";
 import { CreateNewsDto } from "./dto/create-news.dto";
 import { UpdateNewsDto } from "./dto/update-news.dto";
 import { CreateCategoryDto, UpdateCategoryDto } from "./dto/category.dto";
@@ -37,7 +39,10 @@ import { JwtAuthGuard } from "../auth/jwt-auth.guard";
 @ApiTags("news")
 @Controller("news")
 export class NewsController {
-  constructor(private readonly newsService: NewsService) {}
+  constructor(
+    private readonly newsService: NewsService,
+    private readonly auditService: AuditService,
+  ) {}
 
   // ══════════════════════════════════════════════════════════════════════════
   // ── Búsqueda, Filtrado y Catálogos Auxiliares ──
@@ -273,8 +278,21 @@ export class NewsController {
       "Crear una nueva noticia con categorías y referencias bibliográficas (Admin)",
   })
   @ApiResponse({ status: 201, description: "Noticia creada exitosamente" })
-  async create(@Body() createNewsDto: CreateNewsDto): Promise<NewsArticle> {
-    return this.newsService.create(createNewsDto);
+  async create(
+    @Body() createNewsDto: CreateNewsDto,
+    @Request() req: any,
+  ): Promise<NewsArticle> {
+    const created = await this.newsService.create(createNewsDto);
+    await this.auditService.log({
+      actor: req?.user,
+      action: "CREATE",
+      section: "NEWS",
+      entityType: "NewsArticle",
+      entityId: created.id,
+      summary: `Creó la noticia "${created.title}"`,
+      metadata: { slug: created.slug, status: created.status },
+    });
+    return created;
   }
 
   @Patch(":id")
@@ -288,8 +306,19 @@ export class NewsController {
   async update(
     @Param("id") id: string,
     @Body() updateNewsDto: UpdateNewsDto,
+    @Request() req: any,
   ): Promise<NewsArticle> {
-    return this.newsService.update(id, updateNewsDto);
+    const updated = await this.newsService.update(id, updateNewsDto);
+    await this.auditService.log({
+      actor: req?.user,
+      action: "UPDATE",
+      section: "NEWS",
+      entityType: "NewsArticle",
+      entityId: updated.id,
+      summary: `Actualizó la noticia "${updated.title}"`,
+      metadata: { slug: updated.slug, status: updated.status },
+    });
+    return updated;
   }
 
   @Delete(":id")
@@ -299,7 +328,16 @@ export class NewsController {
     summary: "Eliminar una noticia y limpiar sus relaciones (Admin)",
   })
   @ApiResponse({ status: 200, description: "Noticia eliminada exitosamente" })
-  async delete(@Param("id") id: string) {
-    return this.newsService.delete(id);
+  async delete(@Param("id") id: string, @Request() req: any) {
+    const result = await this.newsService.delete(id);
+    await this.auditService.log({
+      actor: req?.user,
+      action: "DELETE",
+      section: "NEWS",
+      entityType: "NewsArticle",
+      entityId: id,
+      summary: `Eliminó una noticia (ID: ${id.slice(0, 8)})`,
+    });
+    return result;
   }
 }

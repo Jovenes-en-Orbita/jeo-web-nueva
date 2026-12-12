@@ -344,3 +344,65 @@ section.block.alt {
   height: 0;
   pointer-events: none;
 }
+
+/* ══════════════════════════════════════════════
+   JEO Intranet — Design System Tokens & Surfaces
+   ══════════════════════════════════════════════ */
+.admin-shell {
+  --admin-bg-canvas: #060a17;
+  --admin-bg-chrome: #090e1c;
+  --admin-bg-surface: #0d162a;
+  --admin-bg-elevated: #121e38;
+  --admin-border: rgba(255, 255, 255, 0.1);
+  --admin-border-strong: rgba(255, 255, 255, 0.2);
+  --admin-text-primary: #f8fafc;
+  --admin-text-secondary: #cbd5e1;
+  --admin-text-muted: #94a3b8;
+  --admin-accent: #d83933;
+  --admin-accent-hover: #b92b26;
+  color-scheme: dark;
+  caret-color: var(--admin-accent);
+}
+
+.admin-shell ::selection {
+  background-color: rgba(216, 57, 51, 0.35);
+  color: #ffffff;
+}
+
+.admin-shell :focus-visible {
+  outline: 2px solid var(--admin-accent);
+  outline-offset: 2px;
+}
+
+.admin-shell h1,
+.admin-shell h2,
+.admin-shell h3 {
+  text-transform: none;
+  letter-spacing: -0.015em;
+}
+
+.admin-tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+.admin-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 163, 184, 0.28) transparent;
+}
+
+.admin-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.admin-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.admin-scroll::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.25);
+}
+
+.admin-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(148, 163, 184, 0.45);
+}

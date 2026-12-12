@@ -14,12 +14,16 @@ async function main() {
       passwordHash,
       name: "Director JEO",
       role: "SUPERADMIN",
+      department: "DIRECCION",
+      active: true,
     },
     create: {
       email: "admin@jovenesenorbita.com",
       passwordHash,
       name: "Director JEO",
       role: "SUPERADMIN",
+      department: "DIRECCION",
+      active: true,
     },
   });
 

@@ -3,6 +3,7 @@ import { ValidationPipe } from "@nestjs/common";
 import { GUARDS_METADATA } from "@nestjs/common/constants";
 import { NewsController } from "./news.controller";
 import { NewsService } from "./news.service";
+import { AuditService } from "../audit/audit.service";
 import { JwtAuthGuard } from "../auth/jwt-auth.guard";
 import { NewsQueryDto } from "./dto/news-query.dto";
 import { CreateNewsDto } from "./dto/create-news.dto";
@@ -86,6 +87,10 @@ describe("NewsController", () => {
         {
           provide: NewsService,
           useValue: service,
+        },
+        {
+          provide: AuditService,
+          useValue: { log: jest.fn().mockResolvedValue(undefined) },
         },
       ],
     }).compile();
