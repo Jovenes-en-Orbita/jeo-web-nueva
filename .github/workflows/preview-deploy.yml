@@ -40,11 +40,11 @@ jobs:
       - name: Desplegar Backend (apps/api) Preview en Vercel
         if: steps.check_secrets.outputs.enabled == 'true'
         id: deploy_api
-        working-directory: apps/api
         env:
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID: ${{ secrets.VERCEL_API_PROJECT_ID }}
         run: |
+          rm -rf .vercel
           vercel pull --yes --environment=preview --token=${{ secrets.VERCEL_TOKEN }}
           API_URL=$(vercel deploy --token=${{ secrets.VERCEL_TOKEN }})
           echo "api_url=${API_URL}" >> $GITHUB_OUTPUT
@@ -53,11 +53,11 @@ jobs:
       - name: Desplegar Frontend (apps/web) Preview apuntando a la API de esta rama
         if: steps.check_secrets.outputs.enabled == 'true'
         id: deploy_web
-        working-directory: apps/web
         env:
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID: ${{ secrets.VERCEL_WEB_PROJECT_ID }}
         run: |
+          rm -rf .vercel
           vercel pull --yes --environment=preview --token=${{ secrets.VERCEL_TOKEN }}
           WEB_URL=$(vercel deploy --build-env NEXT_PUBLIC_API_URL="${{ steps.deploy_api.outputs.api_url }}/api" --env NEXT_PUBLIC_API_URL="${{ steps.deploy_api.outputs.api_url }}/api" --token=${{ secrets.VERCEL_TOKEN }})
           echo "web_url=${WEB_URL}" >> $GITHUB_OUTPUT
